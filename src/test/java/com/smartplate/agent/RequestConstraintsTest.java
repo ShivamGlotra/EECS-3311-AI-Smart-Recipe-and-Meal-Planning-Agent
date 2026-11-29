@@ -36,6 +36,17 @@ class RequestConstraintsTest {
     }
 
     @Test
+    void describingWordsBetweenTheNumberAndDinnersAreAllowed() {
+        // found by the KUMA agent tests (BT-08): "Plan 5 vegan dinners" was read as the default 7 days
+        assertEquals(5, RequestConstraints.parse("Plan 5 vegan dinners with chicken").planDays());
+        assertEquals(6, RequestConstraints.parse("plan 6 quick veggie dinners").planDays());
+        assertEquals(5, RequestConstraints.parse("plan 5-day dinners").planDays());
+        assertEquals(4, RequestConstraints.parse("recommend 4 quick vegetarian dinners").recommendationCount(3));
+        assertEquals(7, RequestConstraints.parse("plan dinners for 4 people").planDays(), "4 is the servings");
+        assertEquals(6, RequestConstraints.parse("under 30 minutes, 6 dinners").planDays());
+    }
+
+    @Test
     void rejectsPlansOutsideFiveToSevenDays() {
         assertThrows(SmartPlateException.class, () -> RequestConstraints.parse("plan 3 days").planDays());
         assertThrows(SmartPlateException.class, () -> RequestConstraints.parse("plan 10 days").planDays());

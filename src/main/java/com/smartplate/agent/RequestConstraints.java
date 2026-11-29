@@ -27,9 +27,12 @@ public final class RequestConstraints {
 
     /** A number in the request, decimals included, so "9.5 days" is never read as "5 days". */
     private static final String NUMBER = "(?<![\\d.])(\\d+(?:\\.\\d+)?)";
-    private static final Pattern DAYS = Pattern.compile(NUMBER + "\\s*-?\\s*(?:days?|dinners?|nights?)\\b");
+    /** Up to two describing words between the number and the noun: "5 vegan dinners", "6 quick veggie dinners". */
+    private static final String DESCRIBING_WORDS = "(?:[a-z-]+\\s+){0,2}";
+    private static final Pattern DAYS = Pattern.compile(
+            NUMBER + "\\s*-?\\s*" + DESCRIBING_WORDS + "(?:days?|dinners?|nights?)\\b");
     private static final Pattern COUNT = Pattern.compile(
-            NUMBER + "\\s+(?:[a-z-]+\\s+)?(?:recipes?|ideas?|options?|suggestions?|dishes|dinners?|meals?)\\b");
+            NUMBER + "\\s+" + DESCRIBING_WORDS + "(?:recipes?|ideas?|options?|suggestions?|dishes|dinners?|meals?)\\b");
     private static final Pattern TIME = Pattern.compile(
             "\\b(?:under|below|less than|within|max(?:imum)?|at most|no more than|in)\\s+" + NUMBER + "\\s*(?:min|mins|minutes)\\b");
     private static final Pattern SERVINGS = Pattern
