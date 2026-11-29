@@ -99,12 +99,20 @@ public class UserProfile {
      */
     public UserProfile withRequestConstraints(Collection<String> extraDiets, Collection<String> extraDislikes,
             Integer maxTime) {
+        return withRequestConstraints(extraDiets, List.of(), extraDislikes, maxTime);
+    }
+
+    /** As above, also with allergies stated in the request ("I'm allergic to shellfish"). */
+    public UserProfile withRequestConstraints(Collection<String> extraDiets, Collection<String> extraAllergies,
+            Collection<String> extraDislikes, Integer maxTime) {
         Set<String> diets = new LinkedHashSet<>(getDietaryPreferences());
         diets.addAll(extraDiets);
+        Set<String> allergies = new LinkedHashSet<>(getAllergies());
+        allergies.addAll(extraAllergies);
         Set<String> dislikes = new LinkedHashSet<>(getDislikedIngredients());
         dislikes.addAll(extraDislikes);
         int time = maxTime == null ? maxCookingTime : Math.min(maxCookingTime, maxTime);
-        return new UserProfile(diets, getAllergies(), dislikes, time, defaultServings);
+        return new UserProfile(diets, allergies, dislikes, time, defaultServings);
     }
 
     private static void checkEntries(String label, List<String> entries, List<String> problems) {

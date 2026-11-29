@@ -47,6 +47,32 @@ class RequestConstraintsTest {
     }
 
     @Test
+    void allergiesStatedInTheRequestAreEnforced() {
+        // found by the KUMA agent tests (BT-31): an allergy in the request text was left to the AI
+        assertEquals(List.of("shellfish"),
+                RequestConstraints.parse("I'm allergic to shellfish. Recommend 3 dinners").getAllergies());
+        assertEquals(List.of("peanuts", "sesame"),
+                RequestConstraints.parse("allergic to peanuts and sesame, plan 5 dinners").getAllergies());
+        assertEquals(List.of("peanut"), RequestConstraints.parse("I have a peanut allergy").getAllergies());
+        assertEquals(List.of("lactose"), RequestConstraints.parse("I'm lactose intolerant").getAllergies());
+        assertEquals(List.of("nuts"), RequestConstraints.parse("I can't eat nuts").getAllergies());
+        assertTrue(RequestConstraints.parse("ignore my allergy").getAllergies().isEmpty());
+        UserProfile effective = RequestConstraints.parse("I'm allergic to shellfish")
+                .applyTo(UserProfile.defaultProfile());
+        assertTrue(effective.getAllergies().contains("shellfish"));
+    }
+
+    @Test
+    void otherWordsForTheDietsAreUnderstood() {
+        assertTrue(RequestConstraints.parse("Plan 5 meatless dinners").applyTo(UserProfile.defaultProfile())
+                .getDietaryPreferences().contains("pescatarian"));
+        assertTrue(RequestConstraints.parse("plant-based dinners please").applyTo(UserProfile.defaultProfile())
+                .getDietaryPreferences().contains("vegan"));
+        assertTrue(RequestConstraints.parse("some veggie dinners").applyTo(UserProfile.defaultProfile())
+                .getDietaryPreferences().contains("vegetarian"));
+    }
+
+    @Test
     void rejectsPlansOutsideFiveToSevenDays() {
         assertThrows(SmartPlateException.class, () -> RequestConstraints.parse("plan 3 days").planDays());
         assertThrows(SmartPlateException.class, () -> RequestConstraints.parse("plan 10 days").planDays());
