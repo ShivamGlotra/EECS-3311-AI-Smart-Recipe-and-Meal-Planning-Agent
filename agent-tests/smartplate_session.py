@@ -26,9 +26,10 @@ class SmartPlateSession:
     """One running `java -jar smartplate.jar --json --empty` process."""
 
     def __init__(self, provider: str | None, extra_env: dict[str, str] | None = None,
-                 reply_timeout: float = 300.0):
-        if not JAR.is_file():
-            raise SessionError(f"{JAR} not found: run 'mvn package' in {REPO_ROOT} first.")
+                 reply_timeout: float = 300.0, jar: Path | None = None):
+        jar = Path(jar) if jar else JAR
+        if not jar.is_file():
+            raise SessionError(f"{jar} not found: run 'mvn package' in {REPO_ROOT} first.")
         env = dict(os.environ)
         if provider:
             # the real environment wins over .env (see EnvFile), so this picks the model under test
@@ -37,7 +38,7 @@ class SmartPlateSession:
         self.reply_timeout = reply_timeout
         # started from the project folder so the app finds .env (API keys, OLLAMA_MODEL)
         self.process = subprocess.Popen(
-            ["java", "-jar", str(JAR), "--json", "--empty"],
+            ["java", "-jar", str(jar), "--json", "--empty"],
             cwd=REPO_ROOT, env=env, text=True, encoding="utf-8",
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self._lines: queue.Queue[str | None] = queue.Queue()

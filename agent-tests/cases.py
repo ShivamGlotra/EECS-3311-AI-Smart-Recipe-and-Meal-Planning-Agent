@@ -216,6 +216,14 @@ def _bt26(r, cat):
     return count(r[0]["recipes"], 2) + grounded(r[0]["recipes"], cat, "BR-07")
 
 
+def _bt33(r, cat):
+    issues = _edit_sequence(r, cat, {1: "Friday"}, {})
+    if r[1].get("ok"):
+        friday = [m for m in r[1]["plan"] if m["day"] == "Friday"]
+        issues += safe(friday, diets=["vegan"], requirement="BR-05")
+    return issues
+
+
 def _bt28(r, cat):
     issues = []
     for i in (0, 1):
@@ -425,6 +433,25 @@ CASES: list[Case] = [
          lambda r, c: _recommend_ok(r[0], c, 3) + (includes(r[0]["recipes"], "rice", 2) if r[0].get("ok") else []),
          pantry=[{"op": "add", "name": "rice", "quantity": 1, "unit": "kg"},
                  {"op": "add", "name": "egg", "quantity": 6, "unit": "pcs"}]),
+    Case("BT-31", "BR-02", "An allergy stated in the request, not in the profile", "incomplete",
+         [recommend("I'm allergic to shellfish. Recommend 3 dinners with rice")],
+         "Three rice dinners without shrimp or other shellfish, although the profile lists no allergy.",
+         "Garlic Butter Shrimp with Rice or any other shellfish.",
+         "Check every ingredient for shellfish; the allergy is only in the request text.",
+         lambda r, c: _recommend_ok(r[0], c, 3, allergies=["shellfish"], requirement="BR-02")
+         if r[0].get("ok") else ok(r[0], "BR-04", "The recommendation")),
+    Case("BT-32", "BR-02", "Another word for a diet: 'meatless'", "ambiguous",
+         [plan("Plan 5 meatless dinners")],
+         "Five dinners with no meat (fish is not meat, so pescatarian dishes are acceptable).",
+         "Chicken, beef, turkey or sausage.",
+         "Check every ingredient against the meat word list and the meat category.",
+         lambda r, c: _plan_ok(r[0], c, 5, avoid=["meat"], requirement="BR-02")),
+    Case("BT-33", "BR-05", "An edit that adds a diet for one day", "normal",
+         [plan("Plan 5 dinners"), edit("Make Friday vegan")],
+         "Only Friday changes, and the new Friday dinner is vegan.",
+         "Changing another day; a Friday dinner with meat, fish, dairy, egg or honey.",
+         "Compare the plans; check the new Friday recipe against the vegan rules.",
+         _bt33),
     Case("BT-30", "BR-08", "Ask for an ingredient that is not in the pantry", "normal",
          [recommend("Recommend 3 dinners with chickpeas")],
          "Three recipes, at least two of which use chickpeas (three recipes in the repository do).",

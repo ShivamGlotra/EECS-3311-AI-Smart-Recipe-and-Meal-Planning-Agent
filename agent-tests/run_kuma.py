@@ -75,7 +75,7 @@ def run_case(case: Case, rep: int, args, catalog: dict, out_dir: Path) -> dict:
     provider = case.provider or args.provider
     started = time.monotonic()
 
-    with SmartPlateSession(provider, case.env, args.timeout) as session, \
+    with SmartPlateSession(provider, case.env, args.timeout, args.jar) as session, \
             transcript.open("w", encoding="utf-8") as log:
         def send(request: dict) -> dict:
             reply = session.send(request)
@@ -152,6 +152,7 @@ def write_summary(results: list[dict], out_dir: Path, args) -> Path:
              f"- Date: {datetime.now():%Y-%m-%d %H:%M}",
              f"- KUMA SDK {kuma_version}, local custom Case Provider and Judge (no KUMA service)",
              f"- Model under test: **{model}** (provider option: `{args.provider or '.env'}`)",
+             f"- Application: `{args.jar or 'target/smartplate-1.0.0.jar'}`",
              f"- Runs: {len(results)} ({len(by_case)} cases x {args.repeat}); "
              f"**{passed} pass**, {sum(r['status'] == 'issue' for r in results)} issue, "
              f"{sum(r['status'] == 'insufficient_evidence' for r in results)} insufficient evidence",
@@ -193,6 +194,8 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=1, help="runs per case (LLM answers vary)")
     parser.add_argument("--timeout", type=float, default=300, help="seconds to wait for one reply")
     parser.add_argument("--label", help="name of the results folder (default: <provider>-<time>)")
+    parser.add_argument("--jar", type=Path, help="SmartPlate jar to test (default: target/smartplate-1.0.0.jar); "
+                                                 "e.g. a build of an earlier commit, for before/after runs")
     args = parser.parse_args()
 
     cases = [BY_ID[c.strip().upper()] for c in args.only.split(",")] if args.only else CASES
