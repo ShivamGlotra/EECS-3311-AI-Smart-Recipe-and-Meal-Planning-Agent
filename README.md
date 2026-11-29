@@ -192,7 +192,22 @@ Other commands: `search <words>`, `show <id>`, `scale <id> <servings>`, `substit
 `nutrition <id>` / `nutrition plan`, `pantry add|update|remove ...`, `strategy fastest`, `trace`
 (what the agent did), `help`, `quit`.
 
+## Testing (Stage 3)
+
+```bash
+mvn test                                            # 151 deterministic JUnit tests, offline
+python agent-tests/run_kuma.py --provider mock      # 33 KUMA agent-behaviour tests, offline
+python agent-tests/run_kuma.py --provider ollama    # the same tests on the local gemma4 model
+```
+
+The KUMA tests need Python 3.10+ and `pip install -r agent-tests/requirements.txt`; setup, options
+and the before/after commands are in [agent-tests/README.md](agent-tests/README.md).
+
 ## Documents
+
+- **Final report (Stage 3 and the whole project):** [final-report.pdf](final-report.pdf) / [final-report.docx](final-report.docx) (source: [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md))
+- Stage 3 deterministic tests (Part A): [docs/STAGE3_DETERMINISTIC_TESTS.md](docs/STAGE3_DETERMINISTIC_TESTS.md)
+- Stage 3 behavioural requirements and KUMA test cases (Part B): [docs/STAGE3_TEST_DESIGN.md](docs/STAGE3_TEST_DESIGN.md); results in [agent-tests/results/](agent-tests/results/)
 
 - Stage 1 design report: [SmartPlate_Stage1_Report_FINAL.md](SmartPlate_Stage1_Report_FINAL.md) (UML in [docs/umlet-diagrams/](docs/umlet-diagrams/))
 - **Stage 2 report:** [stage2-report.pdf](stage2-report.pdf) / [stage2-report.docx](stage2-report.docx) (source: [docs/STAGE2_REPORT.md](docs/STAGE2_REPORT.md))
