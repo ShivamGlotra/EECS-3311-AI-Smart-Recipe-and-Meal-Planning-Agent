@@ -73,6 +73,28 @@ class MealPlanningAgentTest {
     }
 
     @Test
+    void recipesUsingAnIngredientNamedInTheRequestReachTheAI() {
+        // found by the KUMA agent tests (BT-30): with an empty pantry the 15 fastest recipes were
+        // shortlisted, so no chickpea recipe (30 min) was ever offered to the AI
+        MockAIModel ai = new MockAIModel();
+        MealPlanningAgent agent = agent(ai);
+        List<Recipe> recs = agent.recommend("Recommend 3 dinners with chickpeas", UserProfile.defaultProfile(),
+                new Pantry());
+        String candidates = ai.getPrompts().get(0).split("CANDIDATES:", 2)[1];
+        assertTrue(candidates.contains("r02 |") && candidates.contains("r17 |") && candidates.contains("r12 |"));
+        assertTrue(recs.stream().filter(r -> r.findIngredient("chickpeas") != null).count() >= 2, recs.toString());
+        assertTrue(agent.getLastTrace().toString().contains("Request asks for chickpeas"));
+    }
+
+    @Test
+    void foodsToAvoidAreNotMovedToTheFront() {
+        MockAIModel ai = new MockAIModel();
+        MealPlanningAgent agent = agent(ai);
+        agent.createPlan("Plan 5 dinners, avoid red onion", UserProfile.defaultProfile(), new Pantry());
+        assertFalse(agent.getLastTrace().toString().contains("Request asks for"));
+    }
+
+    @Test
     void recommendRevisesOnceWithViolationMessages() {
         // first answer contains a meat dish and an invented id
         MockAIModel ai = MockAIModel.scripted("RECIPES: r04, r999", "RECIPES: r09, r02");

@@ -4,6 +4,7 @@ import com.smartplate.ai.AIModel;
 import com.smartplate.ai.PromptFormat;
 import com.smartplate.command.Command;
 import com.smartplate.command.ReplaceMealCommand;
+import com.smartplate.domain.DietRules;
 import com.smartplate.domain.Pantry;
 import com.smartplate.domain.Recipe;
 import com.smartplate.domain.RecipeIngredient;
@@ -52,6 +53,9 @@ public class MealPlanningAgent {
     public static final int MAX_CANDIDATES = 15;
     public static final int DEFAULT_RECOMMENDATIONS = 3;
     private static final int MAX_ATTEMPTS = 2; // first answer + one revision
+    /** Last words of ingredient names that say nothing about the dish ("soy sauce", "olive oil"). */
+    private static final Set<String> GENERIC_WORDS = Set.of("sauce", "oil", "powder", "broth", "seasoning",
+            "flakes", "stock", "juice", "butter");
 
     private static final Pattern PLAN_LINE = Pattern.compile(
             "(?i)\\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b\\s*[:=\\-]+\\s*([A-Za-z0-9_-]+)");
@@ -106,7 +110,7 @@ public class MealPlanningAgent {
         RequestConstraints constraints = RequestConstraints.parse(request);
         UserProfile effective = constraints.applyTo(profile);
         log("Request: \"" + request + "\" (constraints from request: " + constraints + ")");
-        List<Recipe> candidates = shortlist(effective, pantry);
+        List<Recipe> candidates = shortlist(effective, pantry, request, constraints);
         int count = Math.min(constraints.recommendationCount(DEFAULT_RECOMMENDATIONS), candidates.size());
 
         Set<String> exclude = new LinkedHashSet<>();
@@ -171,7 +175,7 @@ public class MealPlanningAgent {
         List<String> days = Days.firstDays(dayCount);
         log("Request: \"" + request + "\" (constraints from request: " + constraints + ")");
         log("Planning " + dayCount + " dinners (" + String.join(", ", days) + "), " + servings + " servings each.");
-        List<Recipe> candidates = shortlist(effective, pantry);
+        List<Recipe> candidates = shortlist(effective, pantry, request, constraints);
 
         Set<String> exclude = new LinkedHashSet<>();
         List<String> violations = new ArrayList<>();
@@ -243,7 +247,7 @@ public class MealPlanningAgent {
 
         List<Recipe> all = repository.findAll();
         log("Retrieved " + all.size() + " recipes from the repository.");
-        List<Recipe> candidates = strategy.selectRecipes(all, effective, pantry);
+        List<Recipe> candidates = askedForFirst(strategy.selectRecipes(all, effective, pantry), request, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
         log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
 
@@ -295,7 +299,7 @@ public class MealPlanningAgent {
 
     // ================================================================== helpers
 
-    private List<Recipe> shortlist(UserProfile profile, Pantry pantry) {
+    private List<Recipe> shortlist(UserProfile profile, Pantry pantry, String request, RequestConstraints constraints) {
         List<Recipe> all = repository.findAll();
         log("Retrieved " + all.size() + " recipes from the repository.");
         List<Recipe> candidates = strategy.selectRecipes(all, profile, pantry);
@@ -304,9 +308,63 @@ public class MealPlanningAgent {
             throw new SmartPlateException("No recipe in the repository satisfies your preferences and request. "
                     + "Try relaxing a constraint (for example the cooking time).");
         }
+        candidates = askedForFirst(candidates, request, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
         log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
         return candidates;
+    }
+
+    /**
+     * Moves the recipes that use an ingredient named in the request ("with chickpeas", "using rice")
+     * to the front, keeping the strategy's order otherwise. Without this, the cut to MAX_CANDIDATES
+     * could drop every recipe the user asked for before the AI sees them (found by KUMA test BT-30).
+     * Foods the request asks to avoid are not counted as wishes.
+     */
+    private List<Recipe> askedForFirst(List<Recipe> candidates, String request, RequestConstraints constraints) {
+        String text = request == null ? "" : request.toLowerCase(Locale.ROOT);
+        for (String avoided : constraints.getAvoid()) {
+            text = text.replace(avoided, " ");
+        }
+        List<Recipe> asked = new ArrayList<>();
+        List<Recipe> others = new ArrayList<>();
+        Set<String> wished = new LinkedHashSet<>();
+        for (Recipe recipe : candidates) {
+            String hit = null;
+            for (RecipeIngredient ri : recipe.getIngredients()) {
+                hit = mentionedIn(text, ri.getName());
+                if (hit != null) {
+                    break;
+                }
+            }
+            if (hit != null) {
+                asked.add(recipe);
+                wished.add(hit);
+            } else {
+                others.add(recipe);
+            }
+        }
+        if (asked.isEmpty() || others.isEmpty()) {
+            return candidates;
+        }
+        log("Request asks for " + String.join(", ", wished) + ": " + asked.size()
+                + " recipe(s) using it moved to the front of the shortlist.");
+        asked.addAll(others);
+        return asked;
+    }
+
+    /** The ingredient (or the main word of a multi-word one, e.g. "pasta" in "penne pasta") if the text names it. */
+    private static String mentionedIn(String text, String ingredient) {
+        String last = ingredient.substring(ingredient.lastIndexOf(' ') + 1);
+        for (String term : List.of(ingredient, last)) {
+            if (term.length() < 4 || (term.equals(last) && !term.equals(ingredient) && GENERIC_WORDS.contains(last))) {
+                continue;
+            }
+            String stem = DietRules.singular(term);
+            if (Pattern.compile("(?<![a-z])" + Pattern.quote(stem) + "(?:e?s)?(?![a-z])").matcher(text).find()) {
+                return term;
+            }
+        }
+        return null;
     }
 
     private String callAI(AIModel model, String prompt, int attempt) {
