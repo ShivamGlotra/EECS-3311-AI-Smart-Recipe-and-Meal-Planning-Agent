@@ -258,43 +258,61 @@ public class MealPlanningAgent {
             }
             current.append(meal.getDay()).append('=').append(meal.getRecipe().getId());
         }
-        PromptBuilder builder = newPrompt(PromptFormat.TASK_EDIT, request, effective, candidates,
-                Set.of(), List.of())
-                .field(PromptFormat.CURRENT_PLAN, current.toString());
-        if (targetDay != null) {
-            builder.field(PromptFormat.TARGET_DAY, targetDay);
-        }
-        builder.field(PromptFormat.RESPONSE_FORMAT, "two lines: '" + PromptFormat.DAY + ": <day to change>' and '"
-                + PromptFormat.RECIPE + ": <replacement id>'. Choose a recipe that is not already in the plan.");
-        String answer = callAI(model, builder.build(), 1);
+        Set<String> exclude = new LinkedHashSet<>();
+        List<String> violations = new ArrayList<>();
+        String failure = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            PromptBuilder builder = newPrompt(PromptFormat.TASK_EDIT, request, effective, candidates, exclude,
+                    violations).field(PromptFormat.CURRENT_PLAN, current.toString());
+            if (targetDay != null) {
+                builder.field(PromptFormat.TARGET_DAY, targetDay);
+            }
+            builder.field(PromptFormat.RESPONSE_FORMAT, "two lines: '" + PromptFormat.DAY + ": <day to change>' and '"
+                    + PromptFormat.RECIPE + ": <replacement id>'. Choose a recipe that is not already in the plan.");
+            String answer = callAI(model, builder.build(), attempt);
 
-        String day = targetDay != null ? targetDay : Days.normalize(PromptFormat.field(answer, PromptFormat.DAY));
-        PlannedMeal oldMeal = day == null ? null : plan.getMeal(day);
-        if (oldMeal == null) {
-            log("Failure: the day to change does not exist in the plan.");
-            throw new SmartPlateException("Please name a day that is in the plan (for example \"swap Tuesday\").");
+            violations = new ArrayList<>();
+            String day = targetDay != null ? targetDay : Days.normalize(PromptFormat.field(answer, PromptFormat.DAY));
+            PlannedMeal oldMeal = day == null ? null : plan.getMeal(day);
+            String id = cleanId(PromptFormat.field(answer, PromptFormat.RECIPE));
+            Recipe recipe = repository.findById(id);
+            if (oldMeal == null) {
+                log("Rejected: the day to change is not in the plan.");
+                violations.add("'" + PromptFormat.field(answer, PromptFormat.DAY) + "' is not a day of the current plan; "
+                        + "choose one of the days in CURRENT_PLAN");
+                failure = "Please name a day that is in the plan (for example \"swap Tuesday\").";
+            } else if (recipe == null) {
+                log("Rejected: '" + id + "' is not a recipe in the repository.");
+                violations.add("'" + id + "' is not a recipe in the repository; choose only from CANDIDATES");
+                exclude.add(id);
+                failure = "No suitable replacement was found (the AI suggested '" + id
+                        + "', which is not in the recipe repository).";
+            } else if (recipe.getId().equals(oldMeal.getRecipe().getId())) {
+                log("Rejected: the AI proposed the same recipe.");
+                violations.add(id + " is already planned on " + day + "; choose a different recipe");
+                exclude.add(id);
+                failure = "No suitable replacement was found for " + day + ".";
+            } else {
+                ValidationResult result = validator.validateRecipe(recipe, effective);
+                log("Validation" + (attempt > 1 ? " (revision)" : "") + ": "
+                        + (result.isValid() ? "replacement is valid" : result));
+                if (result.isValid()) {
+                    PlannedMeal newMeal = new PlannedMeal(day, recipe, oldMeal.getServings());
+                    ReplaceMealCommand command = new ReplaceMealCommand(plan, day, oldMeal, newMeal);
+                    log("Created command: " + command.getDescription());
+                    return command;
+                }
+                violations.addAll(result.getViolations());
+                exclude.add(id);
+                failure = "The proposed replacement violates your constraints: "
+                        + String.join("; ", result.getViolations());
+            }
+            if (attempt < MAX_ATTEMPTS) {
+                log("Revising: asking the AI again with the problem.");
+            }
         }
-        String id = cleanId(PromptFormat.field(answer, PromptFormat.RECIPE));
-        Recipe recipe = repository.findById(id);
-        if (recipe == null) {
-            log("Rejected: '" + id + "' is not a recipe in the repository.");
-            throw new SmartPlateException("No suitable replacement was found (the AI suggested '" + id
-                    + "', which is not in the recipe repository).");
-        }
-        if (recipe.getId().equals(oldMeal.getRecipe().getId())) {
-            log("Rejected: the AI proposed the same recipe.");
-            throw new SmartPlateException("No suitable replacement was found for " + day + ".");
-        }
-        ValidationResult result = validator.validateRecipe(recipe, effective);
-        log("Validation: " + (result.isValid() ? "replacement is valid" : result));
-        if (!result.isValid()) {
-            throw new SmartPlateException("The proposed replacement violates your constraints: "
-                    + String.join("; ", result.getViolations()));
-        }
-        PlannedMeal newMeal = new PlannedMeal(day, recipe, oldMeal.getServings());
-        ReplaceMealCommand command = new ReplaceMealCommand(plan, day, oldMeal, newMeal);
-        log("Created command: " + command.getDescription());
-        return command;
+        log("Failure: no valid replacement after one revision.");
+        throw new SmartPlateException(failure);
     }
 
     // ================================================================== helpers

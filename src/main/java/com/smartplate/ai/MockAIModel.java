@@ -137,11 +137,19 @@ public class MockAIModel implements AIModel {
             day = Days.findIn(PromptFormat.field(prompt, PromptFormat.REQUEST));
         }
         Set<String> inPlan = new HashSet<>();
+        String firstDay = null;
         for (String entry : splitList(PromptFormat.field(prompt, PromptFormat.CURRENT_PLAN).replace(';', ','))) {
             int eq = entry.indexOf('=');
             if (eq > 0) {
                 inPlan.add(entry.substring(eq + 1).trim());
+                if (firstDay == null) {
+                    firstDay = Days.normalize(entry.substring(0, eq).trim());
+                }
             }
+        }
+        if (day == null) {
+            // like a sensible model: no day named, so change one of the planned days
+            day = firstDay;
         }
         String choice = "none";
         for (Candidate c : ranked) {

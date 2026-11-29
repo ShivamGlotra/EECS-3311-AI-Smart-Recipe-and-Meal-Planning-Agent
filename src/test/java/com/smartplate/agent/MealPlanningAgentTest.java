@@ -243,12 +243,32 @@ class MealPlanningAgentTest {
         MealPlan plan = fiveDayPlan();
         assertThrows(SmartPlateException.class, () -> agent(new MockAIModel())
                 .editPlan("swap Sunday", plan, vegetarian, new Pantry()));
-        assertThrows(SmartPlateException.class, () -> agent(MockAIModel.scripted("DAY: Monday\nRECIPE: r05"))
+        // two bad answers in a row (the first one is revised once): beef is not vegetarian, r777 is invented
+        assertThrows(SmartPlateException.class, () -> agent(MockAIModel.scripted(
+                "DAY: Monday\nRECIPE: r05", "DAY: Monday\nRECIPE: r05"))
                 .editPlan("change monday", plan, vegetarian, new Pantry()));
-        assertThrows(SmartPlateException.class, () -> agent(MockAIModel.scripted("DAY: Monday\nRECIPE: r777"))
+        assertThrows(SmartPlateException.class, () -> agent(MockAIModel.scripted(
+                "DAY: Monday\nRECIPE: r777", "DAY: Monday\nRECIPE: r777"))
                 .editPlan("change monday", plan, vegetarian, new Pantry()));
         assertThrows(SmartPlateException.class, () -> agent(new MockAIModel())
                 .editPlan("change monday", new MealPlan(), vegetarian, new Pantry()));
+    }
+
+    @Test
+    void aBadEditAnswerIsRevisedOnceWithTheProblem() {
+        // found by the KUMA agent tests (BT-17): an edit used to fail at the first unusable answer
+        MealPlan plan = fiveDayPlan();
+        MockAIModel ai = MockAIModel.scripted("DAY: someday\nRECIPE: r999");
+        MealPlanningAgent agent = agent(ai);
+        Command command = agent.editPlan("swap one of the meals for something lighter", plan, vegetarian,
+                new Pantry());
+        assertEquals(2, ai.getPrompts().size());
+        assertTrue(ai.getPrompts().get(1).contains("PREVIOUS_VIOLATIONS"));
+        assertTrue(ai.getPrompts().get(1).contains("is not a day of the current plan"));
+        assertTrue(agent.getLastTrace().toString().contains("Revising"));
+        String before = plan.toString();
+        command.execute();
+        assertFalse(before.equals(plan.toString()), "exactly one day changed");
     }
 
     @Test
