@@ -5,7 +5,7 @@ Behavioural tests for SmartPlate's AI agent (F04 recommend, F05 plan, F06 edit/u
 account, no KUMA API key, nothing is uploaded. The only network traffic is to the model you test
 (none for the Mock AI or a local Ollama model).
 
-The requirements (BR-01..BR-09) and every test case (BT-01..BT-30) are listed in
+The requirements (BR-01..BR-09) and every test case (BT-01..BT-33) are listed in
 [docs/STAGE3_TEST_DESIGN.md](../docs/STAGE3_TEST_DESIGN.md).
 
 ## How it works
@@ -19,7 +19,7 @@ run_kuma.py ──► KUMA create_run (custom Case Provider, custom Judge, allow
 
 | File | Role |
 |---|---|
-| `cases.py` | Requirements BR-01..BR-09 and the 30 cases: steps, context, expected / prohibited behaviour, evaluation |
+| `cases.py` | Requirements BR-01..BR-09 and the 33 cases: steps, context, expected / prohibited behaviour, evaluation |
 | `checks.py` | The judge's own food and plan rules (deliberately **not** the agent's `ConstraintValidator`) |
 | `smartplate_session.py` | Starts one `--json` Java session per case and exchanges JSON lines with it |
 | `run_kuma.py` | Creates one KUMA Run per case, drives it, writes the results |
@@ -47,7 +47,25 @@ python agent-tests/run_kuma.py                      # whatever SMARTPLATE_AI_PRO
 
 Options: `--only BT-04,BT-15` (some cases), `--repeat 3` (each case three times: LLM answers
 vary, so the summary then shows e.g. `pass, issue, pass`), `--timeout 300` (seconds per reply),
-`--label name` (results folder name).
+`--label name` (results folder name), `--jar path` (test another build of the app).
+
+### Before and after the Stage 3 fixes
+
+The fixes made after the first KUMA runs start after commit `e58c3f8`. To run the same cases on
+the code before and after them (here with the local gemma4 model):
+
+```bash
+git worktree add ../smartplate-before e58c3f8          # the code before the fixes, next to this folder
+(cd ../smartplate-before && mvn -q package -DskipTests)
+python agent-tests/run_kuma.py --provider ollama --repeat 2 --label gemma4-before-fixes \
+       --jar ../smartplate-before/target/smartplate-1.0.0.jar
+mvn -q package -DskipTests                             # this branch, with the fixes
+python agent-tests/run_kuma.py --provider ollama --repeat 2 --label gemma4-after-fixes
+git worktree remove ../smartplate-before
+```
+
+Recorded so far: `results/mock-before-fixes` (25/33) and `results/mock-after-fixes` (33/33) with
+the offline Mock AI.
 
 Statuses: **pass**; **issue** (the judge found at least one problem: *major* for safety,
 structure, grounding or failure handling, *minor* for relevance, variety or message wording);
