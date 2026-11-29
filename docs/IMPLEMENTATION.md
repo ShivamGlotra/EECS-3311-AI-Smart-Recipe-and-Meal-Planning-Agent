@@ -12,7 +12,7 @@ runs through the code.
 Requirements: **Java 17+** and **Maven 3.8+**. No other installation is needed.
 
 ```bash
-mvn test                 # compile and run the 139 JUnit 5 tests
+mvn test                 # compile and run the 151 JUnit 5 tests
 mvn package              # builds target/smartplate-1.0.0.jar (includes all dependencies)
 
 java -jar target/smartplate-1.0.0.jar          # desktop GUI (falls back to the CLI if there is no display)
@@ -127,7 +127,7 @@ src/main/java/com/smartplate/
 └── service/        RecipeRepository (Data layer), NutritionService, ServingScaler,
                     SubstitutionService, ShoppingListService, SampleData
 src/main/resources/fonts/       IBM Plex Sans / Mono (SIL Open Font License, OFL.txt)
-src/test/java/com/smartplate/   22 JUnit 5 test classes, 139 tests
+src/test/java/com/smartplate/   23 JUnit 5 test classes, 151 tests
 ```
 
 Each package matches a package in the class diagram (`docs/umlet-diagrams/class/SmartPlate_ClassDiagram.uxf`).
@@ -380,7 +380,7 @@ Each feature lists its entry point, the classes involved, and where its tests ar
 mvn test
 ```
 
-* 139 tests in 22 classes. They cover every feature, every pattern, and the main error flows from
+* 151 tests in 23 classes. They cover every feature, every pattern, and the main error flows from
   the use-case descriptions.
 * All tests use `MockAIModel`, so they need no network or API key and always give the same result.
   `OllamaAdapterTest` runs the Ollama adapter against a small fake Ollama server inside the test

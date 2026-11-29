@@ -181,7 +181,7 @@ the facade.
 
 ```bash
 mvn compile                          # compile only (like tsc)
-mvn test                             # run all 139 tests
+mvn test                             # run all 151 tests
 mvn package                          # build target/smartplate-1.0.0.jar (includes all libraries)
 java -jar target/smartplate-1.0.0.jar            # open the desktop app
 java -jar target/smartplate-1.0.0.jar --cli      # command-line version
@@ -303,7 +303,7 @@ src/main/java/com/smartplate/
       Icons.java                      small icons drawn in code
       TaskRunner.java                 runs AI calls in the background (or directly in tests)
 
-src/test/java/com/smartplate/         22 test classes, 139 tests (see section 12)
+src/test/java/com/smartplate/         23 test classes, 151 tests (see section 12)
 ```
 
 ---
@@ -487,8 +487,8 @@ The same facade method as the GUI, so the behaviour is identical.
 ## 9. File-by-file reference: functions and algorithms
 
 ### 9.1 `app/SmartPlateApp.java`
-- `main(args)` (:43): `CommandLineOptions.parse(args)` reads the options (an unknown option or a missing
-  value throws `IllegalArgumentException`). `chooseModel(provider)` (:95) uses the `--provider` /
+- `main(args)` (:45): `CommandLineOptions.parse(args)` reads the options (an unknown option or a missing
+  value throws `IllegalArgumentException`). `chooseModel(provider)` (:99) uses the `--provider` /
   `--mock` choice if there is one (a missing key is an error), otherwise
   `AIModelFactory.fromEnvironment()`. Any of these errors is printed and the program exits with status 2.
   Then it creates the facade, adds `SampleData.pantry()` unless `--empty`, and starts: a task file
@@ -507,9 +507,9 @@ Every method validates its input, calls one subsystem, and returns or throws. No
 
 ### 9.3 `agent/MealPlanningAgent.java` (the heart of the app)
 Constants: `MAX_CANDIDATES = 15` (:52), `DEFAULT_RECOMMENDATIONS = 3` (:53),
-`MAX_ATTEMPTS = 2` (:54) means first try + one revision. `PLAN_LINE` regex (:56) matches "Monday: r03".
+`MAX_ATTEMPTS = 2` (:55) means first try + one revision. `PLAN_LINE` regex (:60) matches "Monday: r03".
 
-**Algorithm used by `recommend` (:102) and `createPlan` (:164):**
+**Algorithm used by `recommend` (:106) and `createPlan` (:168):**
 ```
 constraints = RequestConstraints.parse(request)      // extra rules from the text
 effective   = constraints.applyTo(profile)           // profile + those rules (copy)
@@ -523,12 +523,14 @@ repeat up to 2 times:
     if no violations → return result
 return valid part (recommend) or throw SmartPlateException (plan)
 ```
-- `editPlan` (:229) does **not** revise. It follows sequence diagram SD05: one answer, then
-  validate, then a command or an error.
-- `shortlist` (:298), `callAI` (:312, logs the answer), `lookup` (:328), `newPrompt` (:337),
-  `candidateLine` (:361, "id | name | min | tags | ingredients"), `parsePlan` (:370),
-  `parseIdList` (:379), `cleanId` (:390, removes `*`, backticks etc.), `findDay` (:394).
-- `log` (:406) appends to the **trace** the GUI shows (`getLastTrace` :95).
+- `editPlan` (:233) asks, validates (unknown day, invented or unchanged recipe, rule broken) and,
+  like recommend and plan, **revises once** with the problem in `PREVIOUS_VIOLATIONS` before
+  returning a command or an error (Stage 3 fix S4; SD05 originally had one attempt).
+- `shortlist` (:320), `askedForFirst` (:341, moves recipes using an ingredient named in the
+  request to the front, Stage 3 fix S3), `callAI` (:388, logs the answer), `lookup` (:404), `newPrompt` (:413),
+  `candidateLine` (:437, "id | name | min | tags | ingredients"), `parsePlan` (:446),
+  `parseIdList` (:455), `cleanId` (:466, removes `*`, backticks etc.), `findDay` (:470).
+- `log` (:487) appends to the **trace** the GUI shows (`getLastTrace` :99).
 
 **A prompt looks like this** (keys from `ai/PromptFormat.java`):
 ```
@@ -563,14 +565,14 @@ Regular expressions (:28–31), all applied to the lower-cased request:
 | `AVOID` | avoid/no/without/skip + **one word** | "avoid mushrooms" → mushrooms |
 | diets | any word from `UserProfile.SUPPORTED_DIETS` | "something vegan" → vegan |
 
-`NOT_INGREDIENTS` (:43) stops "no more than 20 min" from adding "more" as a dislike.
-`planDays` (:173) throws if not 5–7. `applyTo` (:206) returns a **copy** of the profile with the extra
+`NOT_INGREDIENTS` (:59) stops "no more than 20 min" from adding "more" as a dislike.
+`planDays` (:214) throws if not 5–7. `applyTo` (:251) returns a **copy** of the profile with the extra
 diets, dislikes and a stricter time limit, so the saved profile never changes.
 
 ### 9.6 `domain/DietRules.java` — matching ingredients to allergies and diets
-- `conflicts(ingredient, profile)` (:58) returns reasons, e.g. `contains peanut butter (allergy: peanuts)`.
-- `matches(ingredient, term)` (:82):
-  1. `singular(term)` (:139): "mushrooms" → "mushroom", "tomatoes" → "tomato", "berries" → "berry".
+- `conflicts(ingredient, profile)` (:70) returns reasons, e.g. `contains peanut butter (allergy: peanuts)`.
+- `matches(ingredient, term)` (:94):
+  1. `singular(term)` (:152): "mushrooms" → "mushroom", "tomatoes" → "tomato", "berries" → "berry".
   2. Special case: "gluten" never matches a name containing "gluten-free".
   3. If the term is a **category group** (`GROUP_CATEGORY` :36: nut, dairy, egg, meat, seafood) and the
      ingredient's category matches → true.
@@ -579,7 +581,7 @@ diets, dislikes and a stricter time limit, so the saved profile never changes.
   5. Otherwise: category equals term, or the name contains the term **as a whole word**
      (`containsWord` :154, so "nut" doesn't match "nutmeg" and "egg" doesn't match "eggplant";
      a plural "s"/"es" after the word is allowed).
-- `violatesDiet(ingredient, diet)` (:116): vegetarian = no meat/seafood category; pescatarian = no meat;
+- `violatesDiet(ingredient, diet)` (:129): vegetarian = no meat/seafood category; pescatarian = no meat;
   vegan = no meat/seafood/dairy/egg/honey; gluten-free = `matches(…, "gluten")`; dairy-free = no dairy.
 
 ### 9.7 `domain/UserProfile.java`
@@ -605,7 +607,7 @@ or volume ≥ 1000 becomes kg / l. Different families (e.g. 2 pcs onion and 600 
 
 ### 9.11 `domain/Recipe.java`
 Immutable. `builder(id, name)` (:46) is used by `SampleData` (`.time().servings().tags().ingredient().nutrition().step().build()`).
-`findIngredient` (:88), `withServingsAndIngredients` (:99), `withIngredients` (:105), `summary` (:110), `describe` (:116).
+`findIngredient` (:88), `withServingsAndIngredients` (:99), `withIngredients` (:105), `summary` (:116), `describe` (:122).
 
 ### 9.12 `plan/` — `MealPlan`, `PlannedMeal`, `Days`
 - `MealPlan.addMeal` (:26): one meal per day, max 7, keeps Monday→Sunday order. `replaceMeal` (:43)
@@ -637,7 +639,7 @@ Immutable. `builder(id, name)` (:46) is used by `SampleData` (`.time().servings(
 ### 9.15 `ai/MockAIModel.java` — how the fake AI "thinks"
 - Modes: default heuristic; `scripted(...)` (:66) returns fixed answers (tests); `failing()` (:71).
 - `answer` (:99) reads `TASK:` and calls `answerRecommend` (:112), `answerPlan` (:121) or `answerEdit` (:134).
-- `rank` (:163): drop candidates that are in `EXCLUDE`, slower than `MAX_TIME`, missing a `DIET` tag,
+- `rank` (:171): drop candidates that are in `EXCLUDE`, slower than `MAX_TIME`, missing a `DIET` tag,
   or whose text contains an `AVOID` word. Score the rest by request words (ignoring `STOP_WORDS`
   :42): tag match +3, other text match +2. Stable sort keeps the strategy's order for ties.
 - It records every prompt (`getPrompts` :92), which tests use to check revisions.
@@ -722,7 +724,7 @@ Errors print as `Error: <message>`; the loop never crashes on a `SmartPlateExcep
 
 ## 12. Tests
 
-`mvn test` runs **139 tests** in 22 classes, all offline (no real AI is called):
+`mvn test` runs **151 tests** in 23 classes, all offline (no real AI is called):
 
 | Test class | What it protects |
 |---|---|
