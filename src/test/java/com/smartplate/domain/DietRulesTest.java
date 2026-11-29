@@ -31,6 +31,20 @@ class DietRulesTest {
     }
 
     @Test
+    void allergensWithoutTheirOwnCategoryAreRecognised() {
+        // found by the KUMA agent tests (BT-04, BT-05): these allergies used to block nothing
+        assertTrue(DietRules.matches(new Ingredient("tahini", "condiment"), "sesame"));
+        assertTrue(DietRules.matches(new Ingredient("tahini", "condiment"), "sesame seeds"));
+        assertTrue(DietRules.matches(new Ingredient("basil pesto", "dairy"), "tree nuts"));
+        assertTrue(DietRules.matches(new Ingredient("cashew", "nut"), "tree nuts"));
+        assertFalse(DietRules.matches(new Ingredient("peanut butter", "nut"), "tree nuts"), "a peanut is a legume");
+        assertTrue(DietRules.matches(new Ingredient("cheddar cheese", "dairy"), "lactose"));
+        assertTrue(DietRules.matches(new Ingredient("butter", "dairy"), "lactose"));
+        assertFalse(DietRules.matches(new Ingredient("coconut milk", "other"), "lactose"));
+        assertTrue(DietRules.matches(new Ingredient("penne pasta", "grain"), "wheat"));
+    }
+
+    @Test
     void wholeWordMatchingAvoidsFalsePositives() {
         assertFalse(DietRules.matches(new Ingredient("nutmeg", "spice"), "nut"));
         assertFalse(DietRules.matches(new Ingredient("eggplant", "vegetable"), "egg"));
