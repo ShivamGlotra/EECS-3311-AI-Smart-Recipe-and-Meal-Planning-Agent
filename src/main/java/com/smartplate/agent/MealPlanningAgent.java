@@ -156,7 +156,7 @@ public class MealPlanningAgent {
         if (valid.isEmpty()) {
             log("Failure: no valid recommendation.");
             throw new SmartPlateException("No valid recommendation could be found. "
-                    + (violations.isEmpty() ? "" : "Problems: " + String.join("; ", violations)));
+                    + (violations.isEmpty() ? "" : "Problems: " + distinct(violations)));
         }
         log("Returning " + valid.size() + " validated recommendation(s).");
         return valid;
@@ -220,7 +220,7 @@ public class MealPlanningAgent {
             }
         }
         log("Failure: no valid plan after one revision.");
-        throw new SmartPlateException("Could not build a valid meal plan. Problems: " + String.join("; ", violations));
+        throw new SmartPlateException("Could not build a valid meal plan. Problems: " + distinct(violations));
     }
 
     // ================================================================== F06 edit
@@ -476,7 +476,12 @@ public class MealPlanningAgent {
     }
 
     private static String describe(List<String> violations) {
-        return violations.isEmpty() ? "" : " - " + String.join("; ", violations);
+        return violations.isEmpty() ? "" : " - " + distinct(violations);
+    }
+
+    /** The messages once each: seven days answered "none" give one message, not seven. */
+    private static String distinct(List<String> violations) {
+        return String.join("; ", new LinkedHashSet<>(violations));
     }
 
     private void log(String step) {

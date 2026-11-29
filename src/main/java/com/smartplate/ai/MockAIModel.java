@@ -188,7 +188,8 @@ public class MockAIModel implements AIModel {
             boolean clash = false;
             for (String a : avoid) {
                 String stem = a.endsWith("s") && a.length() > 3 ? a.substring(0, a.length() - 1) : a;
-                if (!stem.isEmpty() && c.text.contains(stem)) {
+                // "gluten" must not reject a candidate only because it is tagged "gluten-free"
+                if (!stem.isEmpty() && c.text.replace(stem + "-free", "").contains(stem)) {
                     clash = true;
                 }
             }

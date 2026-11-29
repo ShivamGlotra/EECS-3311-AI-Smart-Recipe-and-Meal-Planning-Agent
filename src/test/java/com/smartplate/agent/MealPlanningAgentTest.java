@@ -200,6 +200,25 @@ class MealPlanningAgentTest {
     }
 
     @Test
+    void repeatedProblemsAreReportedOnce() {
+        // found by the KUMA agent tests (BT-03): the error listed the same problem once per day
+        String none = "Monday: none\nTuesday: none\nWednesday: none\nThursday: none\nFriday: none";
+        SmartPlateException e = assertThrows(SmartPlateException.class, () -> agent(MockAIModel.scripted(none, none))
+                .createPlan("plan 5 dinners", vegetarian, new Pantry()));
+        String message = e.getMessage();
+        assertEquals(message.indexOf("'none' is not a recipe"), message.lastIndexOf("'none' is not a recipe"), message);
+    }
+
+    @Test
+    void theMockDoesNotTreatGlutenFreeAsGluten() {
+        // found by the KUMA agent tests (BT-03): avoiding gluten made the Mock AI reject every
+        // candidate tagged "gluten-free", so it answered "none" for every day
+        UserProfile glutenAllergy = TestData.profile(List.of(), List.of("gluten", "shellfish"), List.of(), 60);
+        MealPlan plan = agent(new MockAIModel()).createPlan("Plan 7 dinners", glutenAllergy, new Pantry());
+        assertEquals(7, plan.size());
+    }
+
+    @Test
     void strategyChangesTheCandidateOrder() {
         Pantry pantry = new Pantry();
         pantry.addItem(new PantryItem("chickpeas", 1, "kg"));
