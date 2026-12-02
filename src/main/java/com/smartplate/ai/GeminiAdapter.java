@@ -47,6 +47,11 @@ public class GeminiAdapter implements AIModel {
     private final String model;
     private final String baseUrl;
     private final Duration requestTimeout;
+
+    /** The longest one call may take (for tests and AIModelFactory). */
+    Duration requestTimeout() {
+        return requestTimeout;
+    }
     private final HttpClient http;
 
     public GeminiAdapter(String apiKey, String model) {
