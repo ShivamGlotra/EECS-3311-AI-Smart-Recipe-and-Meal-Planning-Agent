@@ -18,6 +18,7 @@
         <junit.version>5.10.2</junit.version>
         <anthropic.version>2.34.0</anthropic.version>
         <flatlaf.version>3.7.2</flatlaf.version>
+        <otel.version>1.68.0</otel.version>
         <main.class>com.smartplate.app.SmartPlateApp</main.class>
     </properties>
 
@@ -34,6 +35,31 @@
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
             <version>${flatlaf.version}</version>
+        </dependency>
+
+        <!-- OpenTelemetry: trace evidence for the KUMA course evaluation (eval package only).
+             The OTLP exporter uses the JDK's HTTP client instead of OkHttp, so it cannot clash
+             with the OkHttp version the Anthropic SDK needs. -->
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk</artifactId>
+            <version>${otel.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+            <version>${otel.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.opentelemetry</groupId>
+                    <artifactId>opentelemetry-exporter-sender-okhttp</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-sender-jdk</artifactId>
+            <version>${otel.version}</version>
         </dependency>
 
         <dependency>

@@ -1,6 +1,7 @@
 package com.smartplate.agent;
 
 import com.smartplate.ai.AIModel;
+import com.smartplate.ai.AIModelFactory;
 import com.smartplate.ai.PromptFormat;
 import com.smartplate.command.Command;
 import com.smartplate.command.ReplaceMealCommand;
@@ -15,6 +16,8 @@ import com.smartplate.plan.MealPlan;
 import com.smartplate.plan.PlannedMeal;
 import com.smartplate.service.RecipeRepository;
 import com.smartplate.strategy.RecipeSelectionStrategy;
+import com.smartplate.trace.AgentTracer;
+import com.smartplate.trace.TraceJson;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,6 +68,7 @@ public class MealPlanningAgent {
     private final ConstraintValidator validator;
     private RecipeSelectionStrategy strategy;
     private final List<String> trace = new ArrayList<>();
+    private volatile AgentTracer tracer = AgentTracer.NONE; // trace evidence for the KUMA evaluation
 
     public MealPlanningAgent(AIModel aiModel, RecipeRepository repository, ConstraintValidator validator,
             RecipeSelectionStrategy strategy) {
@@ -95,6 +99,11 @@ public class MealPlanningAgent {
         this.aiModel = aiModel;
     }
 
+    /** Where tool and model steps are reported as trace evidence (AgentTracer.NONE: nowhere). */
+    public void setTracer(AgentTracer tracer) {
+        this.tracer = tracer == null ? AgentTracer.NONE : tracer;
+    }
+
     /** The steps the agent took during the last request. */
     public List<String> getLastTrace() {
         return Collections.unmodifiableList(trace);
@@ -107,7 +116,7 @@ public class MealPlanningAgent {
         trace.clear();
         AIModel model = aiModel; // avoid race conditions if the GUI switches the model during a request - only
                                  // the first model or one model per request is used for the whole request
-        RequestConstraints constraints = RequestConstraints.parse(request);
+        RequestConstraints constraints = parseRequest(request);
         UserProfile effective = constraints.applyTo(profile);
         log("Request: \"" + request + "\" (constraints from request: " + constraints + ")");
         List<Recipe> candidates = shortlist(effective, pantry, request, constraints);
@@ -146,6 +155,9 @@ public class MealPlanningAgent {
             }
             log("Validation (attempt " + attempt + "): " + valid.size() + " valid, "
                     + violations.size() + " violation(s)" + describe(violations));
+            tracer.toolResult("validate_recipes", TraceJson.of("attempt", attempt, "recipe_ids", ids),
+                    TraceJson.of("valid", idsOf(valid), "violations", new ArrayList<>(new LinkedHashSet<>(violations))),
+                    violations.isEmpty() && !valid.isEmpty());
             if (violations.isEmpty() && !valid.isEmpty()) {
                 break;
             }
@@ -168,7 +180,7 @@ public class MealPlanningAgent {
     public MealPlan createPlan(String request, UserProfile profile, Pantry pantry) {
         trace.clear();
         AIModel model = aiModel;
-        RequestConstraints constraints = RequestConstraints.parse(request);
+        RequestConstraints constraints = parseRequest(request);
         UserProfile effective = constraints.applyTo(profile);
         int dayCount = constraints.planDays();
         int servings = constraints.servings(profile.getDefaultServings());
@@ -209,6 +221,9 @@ public class MealPlanningAgent {
                     exclude.add(meal.getRecipe().getId());
                 }
             }
+            tracer.toolResult("validate_plan", TraceJson.of("attempt", attempt, "days", chosen),
+                    TraceJson.of("valid", violations.isEmpty(), "violations",
+                            new ArrayList<>(new LinkedHashSet<>(violations))), violations.isEmpty());
             log("Validation (attempt " + attempt + "): " + (violations.isEmpty() ? "plan is valid"
                     : violations.size() + " violation(s)" + describe(violations)));
             if (violations.isEmpty()) {
@@ -236,7 +251,7 @@ public class MealPlanningAgent {
         if (plan == null || plan.isEmpty()) {
             throw new SmartPlateException("There is no meal plan to edit. Create a plan first.");
         }
-        RequestConstraints constraints = RequestConstraints.parse(request);
+        RequestConstraints constraints = parseRequest(request);
         UserProfile effective = constraints.applyTo(profile);
         String targetDay = findDay(request);
         log("Request: \"" + request + "\" (day in request: " + (targetDay == null ? "not given" : targetDay)
@@ -245,11 +260,11 @@ public class MealPlanningAgent {
             throw new SmartPlateException("The plan has no meal on " + targetDay + ".");
         }
 
-        List<Recipe> all = repository.findAll();
+        List<Recipe> all = retrieveRecipes();
         log("Retrieved " + all.size() + " recipes from the repository.");
         List<Recipe> candidates = askedForFirst(strategy.selectRecipes(all, effective, pantry), request, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
-        log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
+        logShortlist(candidates);
 
         StringBuilder current = new StringBuilder();
         for (PlannedMeal meal : plan.getMeals()) {
@@ -296,6 +311,8 @@ public class MealPlanningAgent {
                 ValidationResult result = validator.validateRecipe(recipe, effective);
                 log("Validation" + (attempt > 1 ? " (revision)" : "") + ": "
                         + (result.isValid() ? "replacement is valid" : result));
+                tracer.toolResult("validate_replacement", TraceJson.of("attempt", attempt, "day", day, "recipe_id", id),
+                        TraceJson.of("valid", result.isValid(), "violations", result.getViolations()), result.isValid());
                 if (result.isValid()) {
                     PlannedMeal newMeal = new PlannedMeal(day, recipe, oldMeal.getServings());
                     ReplaceMealCommand command = new ReplaceMealCommand(plan, day, oldMeal, newMeal);
@@ -306,6 +323,10 @@ public class MealPlanningAgent {
                 exclude.add(id);
                 failure = "The proposed replacement violates your constraints: "
                         + String.join("; ", result.getViolations());
+            }
+            if (recipe == null || oldMeal == null || recipe.getId().equals(oldMeal.getRecipe().getId())) {
+                tracer.toolResult("validate_replacement", TraceJson.of("attempt", attempt, "day", day, "recipe_id", id),
+                        TraceJson.of("valid", false, "violations", violations), false);
             }
             if (attempt < MAX_ATTEMPTS) {
                 log("Revising: asking the AI again with the problem.");
@@ -318,7 +339,7 @@ public class MealPlanningAgent {
     // ================================================================== helpers
 
     private List<Recipe> shortlist(UserProfile profile, Pantry pantry, String request, RequestConstraints constraints) {
-        List<Recipe> all = repository.findAll();
+        List<Recipe> all = retrieveRecipes();
         log("Retrieved " + all.size() + " recipes from the repository.");
         List<Recipe> candidates = strategy.selectRecipes(all, profile, pantry);
         if (candidates.isEmpty()) {
@@ -328,7 +349,7 @@ public class MealPlanningAgent {
         }
         candidates = askedForFirst(candidates, request, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
-        log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
+        logShortlist(candidates);
         return candidates;
     }
 
@@ -385,10 +406,35 @@ public class MealPlanningAgent {
         return null;
     }
 
+    private RequestConstraints parseRequest(String request) {
+        return tracer.tool("parse_request", TraceJson.of("request", request), () -> RequestConstraints.parse(request),
+                c -> TraceJson.of("constraints", c.toString()));
+    }
+
+    private List<Recipe> retrieveRecipes() {
+        return tracer.tool("retrieve_recipes", TraceJson.of("source", "RecipeRepository"), repository::findAll,
+                all -> TraceJson.of("count", all.size()));
+    }
+
+    private void logShortlist(List<Recipe> candidates) {
+        log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
+        tracer.toolResult("shortlist_candidates", TraceJson.of("strategy", strategy.getName(), "max", MAX_CANDIDATES),
+                TraceJson.of("candidate_ids", idsOf(candidates)), true);
+    }
+
+    private static List<String> idsOf(List<Recipe> recipes) {
+        List<String> ids = new ArrayList<>();
+        for (Recipe r : recipes) {
+            ids.add(r.getId());
+        }
+        return ids;
+    }
+
     private String callAI(AIModel model, String prompt, int attempt) {
         log("Asking " + model.getName() + (attempt > 1 ? " (revision)" : "") + ".");
         try {
-            String answer = model.generate(prompt);
+            String answer = tracer.chat(AIModelFactory.providerOf(model), model.getName(), prompt,
+                    () -> model.generate(prompt));
             log("AI answered: " + answer.replace('\n', ' '));
             return answer;
         } catch (RuntimeException e) {

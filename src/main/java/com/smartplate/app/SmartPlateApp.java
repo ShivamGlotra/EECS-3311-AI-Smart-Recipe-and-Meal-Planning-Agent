@@ -5,6 +5,7 @@ import com.smartplate.ai.AIModelFactory;
 import com.smartplate.ai.EnvFile;
 import com.smartplate.ai.MockAIModel;
 import com.smartplate.domain.PantryAction;
+import com.smartplate.eval.OtlpTraceSessionFactory;
 import com.smartplate.domain.PantryItem;
 import com.smartplate.facade.SmartRecipeFacade;
 import com.smartplate.presentation.MealPlannerCLI;
@@ -67,7 +68,8 @@ public final class SmartPlateApp {
             }
         }
         if (options.isEvalSession()) {
-            new MealPlannerEvalSession(facade, System.in, System.out, System.err).runLoop();
+            new MealPlannerEvalSession(facade, System.in, System.out, System.err, new OtlpTraceSessionFactory())
+                    .runLoop();
         } else if (options.isJson()) {
             new MealPlannerJsonSession(facade, System.in, System.out).runLoop();
         } else if (options.getInputFile() != null) {

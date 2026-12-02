@@ -28,6 +28,7 @@ import com.smartplate.service.SubstitutionService;
 import com.smartplate.strategy.FastestMealStrategy;
 import com.smartplate.strategy.PantryFirstStrategy;
 import com.smartplate.strategy.RecipeSelectionStrategy;
+import com.smartplate.trace.AgentTracer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -59,6 +60,7 @@ public class SmartRecipeFacade {
     private Substitution lastSubstitution;
     /** Where AI settings (API keys, model names) come from when the user switches model. */
     private Supplier<Map<String, String>> aiSettings = EnvFile::load;
+    private AgentTracer tracer = AgentTracer.NONE;
 
     public SmartRecipeFacade(RecipeRepository repository, MealPlanningAgent agent, NutritionService nutritionService,
                              ServingScaler servingScaler, SubstitutionService substitutionService,
@@ -328,6 +330,17 @@ public class SmartRecipeFacade {
         } catch (IllegalArgumentException e) {
             throw new SmartPlateException(e.getMessage());
         }
+    }
+
+    /** Sends the agent's tool and model steps to this tracer (the KUMA evaluation session uses it). */
+    public void setTracer(AgentTracer tracer) {
+        this.tracer = tracer == null ? AgentTracer.NONE : tracer;
+        agent.setTracer(this.tracer);
+    }
+
+    /** The tracer in use; AgentTracer.NONE outside the evaluation session. */
+    public AgentTracer getTracer() {
+        return tracer;
     }
 
     /** What the agent did during the last AI request (for "explain" / transparency). */

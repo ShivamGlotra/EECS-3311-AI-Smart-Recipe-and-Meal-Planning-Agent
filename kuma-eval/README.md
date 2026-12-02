@@ -9,12 +9,25 @@ and sends one JSON line per input. SmartPlate's side of that protocol:
 | Entry point `--eval-session` | `src/main/java/com/smartplate/presentation/MealPlannerEvalSession.java` |
 | Natural-language routing and conversation memory | `MealPlannerChat.java`, `SmartRecipeFacade.rememberPreferences` |
 | Agent profile for case generation | [`requirement.md`](requirement.md) |
-| Protocol tests | `src/test/java/com/smartplate/presentation/MealPlannerEvalSessionTest.java` |
+| Trace evidence (OTLP) | `src/main/java/com/smartplate/eval/` (OpenTelemetry), `trace/AgentTracer.java` (what the agent reports) |
+| Protocol and trace tests | `MealPlannerEvalSessionTest.java`, `eval/OtelTraceSessionTest.java` |
+| Local check with KUMA's trace receiver | [`local_trace_check.py`](local_trace_check.py) |
 
 Protocol: input `{"id": "1", "input": "<message>", "otlp": {...}}`, output exactly one line
 `{"id": "1", "output": {"reply": "...", "ok": true, "intent": "plan", "plan": [...], "profile": {...},
-"agent_trace": [...]}, "telemetry_export_ok": false}`. Diagnostics go to stderr. One process keeps
+"agent_trace": [...]}, "telemetry_export_ok": true}`. Diagnostics go to stderr. One process keeps
 the whole conversation of a Case (profile, plan, undo history, stated preferences).
+
+**Trace evidence.** For every input the session exports OpenTelemetry spans to the OTLP endpoint in
+the input's `otlp` settings (as the course's `EvalTrace.java` does) and sets `telemetry_export_ok`
+only after delivery is confirmed: one `invoke_agent SmartPlate` span; a `chat <model>` span per LLM
+call with `gen_ai.input.messages` (the prompt) and `gen_ai.output.messages` (the answer); and an
+`execute_tool <name>` span with `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` for each
+tool step: `remember_preferences`, `select_feature`, `parse_request`, `retrieve_recipes`,
+`shortlist_candidates`, `validate_recipes` / `validate_plan` / `validate_replacement`,
+`undo_last_change`, `shopping_list`, `plan_nutrition`, `search_recipes`. Only attributes on KUMA's
+allowlist are used, so nothing is dropped. Steps without an LLM call (undo, shopping list,
+nutrition) correctly have no model span.
 
 ## Steps
 
@@ -32,9 +45,16 @@ the whole conversation of a Case (profile, plan, undo history, stated preference
    ```
    or for Gemini: `SMARTPLATE_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`. Pass them with
    `-e NAME` on `docker run`. Never put a key in a file that is committed.
-3. **Build the image, run `preflight.py`, then the official evaluation**, exactly as in
+3. **Optional local check (no key, no credits)** with KUMA's own trace receiver:
+   ```bash
+   pip install "kuma-defuzex[otlp]==0.3.10"
+   SMARTPLATE_AI_PROVIDER=mock python kuma-eval/local_trace_check.py /path/to/KUMA-Java/course-demo
+   ```
+   Expected: three answers (plan, edit, undo), `Trace reasons: []` for every input, 1 model span and
+   6 tool spans for the plan and the edit.
+4. **Build the image, run `preflight.py`, then the official evaluation**, exactly as in
    `READ-ME-FIRST.txt` (PowerShell or Bash), with `KUMA_API_KEY` set in the terminal and the
    results directory mounted at `/results`. Repeat until there are 10 completed Cases with distinct
    run IDs; check `Run state: report_ready` for each.
-4. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
+5. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
    `results/.kuma/` folder for each run. Redact anything sensitive before committing.

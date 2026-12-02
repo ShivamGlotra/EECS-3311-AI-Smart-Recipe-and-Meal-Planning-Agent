@@ -9,6 +9,8 @@ import com.smartplate.domain.UserProfile;
 import com.smartplate.facade.SmartRecipeFacade;
 import com.smartplate.plan.MealPlan;
 import com.smartplate.plan.PlannedMeal;
+import com.smartplate.trace.AgentTracer;
+import com.smartplate.trace.TraceJson;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -79,6 +81,11 @@ public class MealPlannerChat {
     /** Handles one message; never throws (an error becomes a reply with ok = false). */
     public Reply handle(String message) {
         String text = message == null ? "" : message.trim();
+        AgentTracer tracer = facade.getTracer();
+        return tracer.invokeAgent(text, () -> answer(text, tracer), reply -> reply.text);
+    }
+
+    private Reply answer(String text, AgentTracer tracer) {
         if (text.isEmpty()) {
             return reply("help", capabilities(), true, List.of(), List.of(), false);
         }
@@ -86,19 +93,28 @@ public class MealPlannerChat {
         if (COMMANDS.contains(first) && looksLikeCommand(text)) {
             return command(text);
         }
-        List<String> remembered = facade.rememberPreferences(text);
-        String intent = intentOf(text, !remembered.isEmpty());
+        List<String> remembered = tracer.tool("remember_preferences", TraceJson.of("message", text),
+                () -> facade.rememberPreferences(text), added -> TraceJson.of("added", added,
+                        "profile", profileSummary(true)));
+        String intent = tracer.tool("select_feature", TraceJson.of("message", text,
+                "plan_exists", facade.getCurrentPlan() != null && !facade.getCurrentPlan().isEmpty()),
+                () -> intentOf(text, !remembered.isEmpty()), chosen -> TraceJson.of("feature", chosen));
         try {
             switch (intent) {
                 case "undo":
-                    MealPlan undone = facade.undoLastChange();
+                    MealPlan undone = tracer.tool("undo_last_change", "{}", facade::undoLastChange,
+                            p -> TraceJson.of("plan", planIds(p)));
                     return reply(intent, "Undone. The plan is back to:\n" + describe(undone), true, List.of(),
                             remembered, false);
                 case "shopping":
-                    return reply(intent, describe(facade.generateShoppingList()), true, List.of(), remembered, false);
+                    ShoppingList list = tracer.tool("shopping_list", TraceJson.of("plan", planIds(facade.getCurrentPlan())),
+                            facade::generateShoppingList, l -> TraceJson.of("items", l.getItems().size()));
+                    return reply(intent, describe(list), true, List.of(), remembered, false);
                 case "nutrition":
-                    return reply(intent, describe(facade.calculatePlanNutrition(), facade.getCurrentPlan()), true,
-                            List.of(), remembered, false);
+                    NutritionInfo total = tracer.tool("plan_nutrition",
+                            TraceJson.of("plan", planIds(facade.getCurrentPlan())), facade::calculatePlanNutrition,
+                            n -> TraceJson.of("total", n.toString()));
+                    return reply(intent, describe(total, facade.getCurrentPlan()), true, List.of(), remembered, false);
                 case "show-plan":
                     return reply(intent, "Your current plan:\n" + describe(facade.getCurrentPlan()), true, List.of(),
                             remembered, false);
@@ -118,7 +134,9 @@ public class MealPlannerChat {
                             + "preferences (" + profileSummary(false) + ") and the limits in your request):\n"
                             + describe(recipes), true, recipes, remembered, true);
                 case "search":
-                    List<Recipe> found = facade.searchRecipes(searchQuery(text));
+                    String query = searchQuery(text);
+                    List<Recipe> found = tracer.tool("search_recipes", TraceJson.of("query", query),
+                            () -> facade.searchRecipes(query), r -> TraceJson.of("found", r.size()));
                     return reply(intent, found.isEmpty() ? "No recipe in the collection matches that."
                             : "Recipes in the collection that match:\n" + describe(found), true, found, remembered,
                             false);
@@ -306,6 +324,16 @@ public class MealPlannerChat {
             }
         }
         return "Changed " + (lines.isEmpty() ? "nothing" : String.join("; ", lines)) + ". The new plan:";
+    }
+
+    private static List<String> planIds(MealPlan plan) {
+        List<String> days = new ArrayList<>();
+        if (plan != null) {
+            for (PlannedMeal m : plan.getMeals()) {
+                days.add(m.getDay() + "=" + m.getRecipe().getId());
+            }
+        }
+        return days;
     }
 
     private static Pattern word(String alternatives) {
