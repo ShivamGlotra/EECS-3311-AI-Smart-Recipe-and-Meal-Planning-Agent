@@ -2,6 +2,7 @@ package com.smartplate.facade;
 
 import com.smartplate.agent.ConstraintValidator;
 import com.smartplate.agent.MealPlanningAgent;
+import com.smartplate.agent.RequestConstraints;
 import com.smartplate.ai.AIModel;
 import com.smartplate.ai.AIModelFactory;
 import com.smartplate.ai.EnvFile;
@@ -28,8 +29,11 @@ import com.smartplate.strategy.FastestMealStrategy;
 import com.smartplate.strategy.PantryFirstStrategy;
 import com.smartplate.strategy.RecipeSelectionStrategy;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -100,6 +104,43 @@ public class SmartRecipeFacade {
         }
         profile = newProfile;
         return profile;
+    }
+
+    /**
+     * Conversation memory for the natural-language session: diets, allergies and foods to avoid
+     * stated in a message ("I'm vegetarian and allergic to peanuts", "no mushrooms") are added to
+     * the profile, so later messages in the same conversation respect them too. The time limit and
+     * servings are not remembered; they belong to the request they appear in. Returns what was
+     * added, e.g. ["diet: vegan", "allergy: shellfish"]; an empty list if nothing new was stated.
+     */
+    public List<String> rememberPreferences(String message) {
+        RequestConstraints stated = RequestConstraints.parse(message);
+        Set<String> diets = new LinkedHashSet<>(profile.getDietaryPreferences());
+        Set<String> allergies = new LinkedHashSet<>(profile.getAllergies());
+        Set<String> dislikes = new LinkedHashSet<>(profile.getDislikedIngredients());
+        List<String> added = new ArrayList<>();
+        for (String diet : stated.getDiets()) {
+            if (diets.add(diet)) {
+                added.add("diet: " + diet);
+            }
+        }
+        for (String allergy : stated.getAllergies()) {
+            if (allergies.add(allergy)) {
+                added.add("allergy: " + allergy);
+            }
+        }
+        for (String food : stated.getAvoid()) {
+            if (dislikes.add(food)) {
+                added.add("avoid: " + food);
+            }
+        }
+        UserProfile updated = new UserProfile(diets, allergies, dislikes, profile.getMaxCookingTime(),
+                profile.getDefaultServings());
+        if (added.isEmpty() || !updated.validate().isEmpty()) {
+            return List.of();
+        }
+        profile = updated;
+        return added;
     }
 
     // ------------------------------------------------------------------ F02

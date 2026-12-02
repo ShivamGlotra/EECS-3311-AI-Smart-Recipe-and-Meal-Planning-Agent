@@ -166,7 +166,7 @@ public class MealPlannerJsonSession {
         return reply;
     }
 
-    private static ObjectNode profile(UserProfile profile) {
+    static ObjectNode profile(UserProfile profile) {
         ObjectNode node = JSON.createObjectNode();
         profile.getDietaryPreferences().forEach(node.putArray("diets")::add);
         profile.getAllergies().forEach(node.putArray("allergies")::add);
@@ -176,7 +176,7 @@ public class MealPlannerJsonSession {
         return node;
     }
 
-    private static ArrayNode recipes(List<Recipe> recipes) {
+    static ArrayNode recipes(List<Recipe> recipes) {
         ArrayNode array = JSON.createArrayNode();
         for (Recipe recipe : recipes) {
             array.add(recipe(recipe));
@@ -200,7 +200,7 @@ public class MealPlannerJsonSession {
     }
 
     /** The plan as a list of days; an empty list when there is no plan. */
-    private static ArrayNode plan(MealPlan plan) {
+    static ArrayNode plan(MealPlan plan) {
         ArrayNode array = JSON.createArrayNode();
         if (plan != null) {
             for (PlannedMeal meal : plan.getMeals()) {

@@ -47,7 +47,8 @@ class CommandLineOptionsTest {
         assertTrue(assertThrows(IllegalArgumentException.class, () -> CommandLineOptions.parse("--provider", "gpt"))
                 .getMessage().contains("Unknown provider 'gpt'"));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> CommandLineOptions.parse("--json", "--input", "t"))
-                .getMessage().contains("either --json or --input"));
+                .getMessage().contains("only one of --json, --eval-session and --input"));
+        assertTrue(CommandLineOptions.parse("--eval-session").isEvalSession());
     }
 
     @Test

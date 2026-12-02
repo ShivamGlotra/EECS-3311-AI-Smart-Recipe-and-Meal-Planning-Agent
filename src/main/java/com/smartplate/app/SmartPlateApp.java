@@ -9,6 +9,7 @@ import com.smartplate.domain.PantryItem;
 import com.smartplate.facade.SmartRecipeFacade;
 import com.smartplate.presentation.MealPlannerCLI;
 import com.smartplate.presentation.MealPlannerGUI;
+import com.smartplate.presentation.MealPlannerEvalSession;
 import com.smartplate.presentation.MealPlannerJsonSession;
 import com.smartplate.service.SampleData;
 
@@ -29,7 +30,8 @@ import java.util.Map;
  *   java -jar smartplate.jar --provider ollama --input task.txt   run the commands in task.txt
  *   java -jar smartplate.jar --mock                        force the offline Mock AI
  *   java -jar smartplate.jar --empty                       start with an empty pantry
- *   java -jar smartplate.jar --json                        JSON lines in and out (KUMA agent tests)
+ *   java -jar smartplate.jar --json                        JSON lines in and out (local KUMA agent tests)
+ *   java -jar smartplate.jar --eval-session                KUMA evaluation protocol (course runner)
  * </pre>
  * Without --provider (or --mock), AIModelFactory decides from the environment and .env:
  * SMARTPLATE_AI_PROVIDER = auto (default) | mock | anthropic | gemini | ollama.
@@ -64,7 +66,9 @@ public final class SmartPlateApp {
                 facade.managePantry(PantryAction.ADD, item);
             }
         }
-        if (options.isJson()) {
+        if (options.isEvalSession()) {
+            new MealPlannerEvalSession(facade, System.in, System.out, System.err).runLoop();
+        } else if (options.isJson()) {
             new MealPlannerJsonSession(facade, System.in, System.out).runLoop();
         } else if (options.getInputFile() != null) {
             runTaskFile(facade, options.getInputFile());

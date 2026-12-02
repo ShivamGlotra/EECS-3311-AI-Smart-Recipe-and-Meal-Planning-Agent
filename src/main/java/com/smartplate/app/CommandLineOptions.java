@@ -13,6 +13,7 @@ import java.util.Locale;
  *   --input FILE               run the CLI commands in FILE, show each result, then exit
  *   --input -                  the same, reading the commands from standard input
  *   --json                     one JSON request per line in, one JSON reply per line out (automated testing)
+ *   --eval-session             the KUMA evaluation protocol: natural-language inputs, one JSON response each
  *   --provider NAME            AI model: mock, anthropic, gemini or ollama (overrides .env)
  *   --mock                     same as --provider mock
  *   --empty                    start with an empty pantry instead of the sample pantry
@@ -31,7 +32,9 @@ public final class CommandLineOptions {
             "                      print each command and its result, then exit",
             "  --input -           the same, reading the commands from standard input",
             "  --json              one JSON request per line on stdin, one JSON reply per line on stdout",
-            "                      (used by the KUMA agent tests in agent-tests/)",
+            "                      (used by the local KUMA agent tests in agent-tests/)",
+            "  --eval-session      KUMA evaluation session: one {\"id\",\"input\"} line in, one",
+            "                      {\"id\",\"output\"} line out, conversation kept for the whole Case",
             "  --provider NAME     AI model: mock, anthropic, gemini or ollama (overrides",
             "                      SMARTPLATE_AI_PROVIDER in .env; keys and model names still come from .env)",
             "  --mock              same as --provider mock (offline, no key needed)",
@@ -42,15 +45,17 @@ public final class CommandLineOptions {
 
     private final boolean cli;
     private final boolean json;
+    private final boolean evalSession;
     private final String inputFile;
     private final String provider;
     private final boolean emptyPantry;
     private final boolean help;
 
-    private CommandLineOptions(boolean cli, boolean json, String inputFile, String provider, boolean emptyPantry,
-                               boolean help) {
+    private CommandLineOptions(boolean cli, boolean json, boolean evalSession, String inputFile, String provider,
+                               boolean emptyPantry, boolean help) {
         this.cli = cli;
         this.json = json;
+        this.evalSession = evalSession;
         this.inputFile = inputFile;
         this.provider = provider;
         this.emptyPantry = emptyPantry;
@@ -61,6 +66,7 @@ public final class CommandLineOptions {
     public static CommandLineOptions parse(String... args) {
         boolean cli = false;
         boolean json = false;
+        boolean evalSession = false;
         String inputFile = null;
         String provider = null;
         boolean empty = false;
@@ -73,6 +79,9 @@ public final class CommandLineOptions {
                     break;
                 case "--json":
                     json = true;
+                    break;
+                case "--eval-session":
+                    evalSession = true;
                     break;
                 case "--input":
                     inputFile = value(args, ++i, arg);
@@ -95,10 +104,10 @@ public final class CommandLineOptions {
                     throw new IllegalArgumentException("Unknown option '" + arg + "'. Use --help to see the options.");
             }
         }
-        if (json && inputFile != null) {
-            throw new IllegalArgumentException("Use either --json or --input, not both.");
+        if ((json ? 1 : 0) + (evalSession ? 1 : 0) + (inputFile != null ? 1 : 0) > 1) {
+            throw new IllegalArgumentException("Use only one of --json, --eval-session and --input.");
         }
-        return new CommandLineOptions(cli, json, inputFile, provider, empty, help);
+        return new CommandLineOptions(cli, json, evalSession, inputFile, provider, empty, help);
     }
 
     private static String value(String[] args, int index, String option) {
@@ -125,6 +134,11 @@ public final class CommandLineOptions {
     /** True for --json: the machine-readable session used by the agent tests. */
     public boolean isJson() {
         return json;
+    }
+
+    /** True for --eval-session: the KUMA evaluation protocol. */
+    public boolean isEvalSession() {
+        return evalSession;
     }
 
     /** The task file, "-" for standard input, or null for the interactive CLI / GUI. */
