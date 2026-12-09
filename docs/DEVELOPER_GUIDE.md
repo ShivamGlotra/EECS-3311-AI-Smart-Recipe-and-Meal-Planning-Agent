@@ -181,7 +181,7 @@ the facade.
 
 ```bash
 mvn compile                          # compile only (like tsc)
-mvn test                             # run all 151 tests
+mvn test                             # run all 158 tests
 mvn package                          # build target/smartplate-1.0.0.jar (includes all libraries)
 java -jar target/smartplate-1.0.0.jar            # open the desktop app
 java -jar target/smartplate-1.0.0.jar --cli      # command-line version
@@ -303,7 +303,7 @@ src/main/java/com/smartplate/
       Icons.java                      small icons drawn in code
       TaskRunner.java                 runs AI calls in the background (or directly in tests)
 
-src/test/java/com/smartplate/         23 test classes, 151 tests (see section 12)
+src/test/java/com/smartplate/         25 test classes, 158 tests (see section 12)
 ```
 
 ---
@@ -724,7 +724,7 @@ Errors print as `Error: <message>`; the loop never crashes on a `SmartPlateExcep
 
 ## 12. Tests
 
-`mvn test` runs **151 tests** in 23 classes, all offline (no real AI is called):
+`mvn test` runs **158 tests** in 25 classes, all offline (no real AI is called):
 
 | Test class | What it protects |
 |---|---|

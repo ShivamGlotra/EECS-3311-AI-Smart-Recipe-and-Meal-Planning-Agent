@@ -21,7 +21,7 @@ Nothing to install by hand: Maven downloads every library (Anthropic Java SDK, F
 the first time you build. From the project folder:
 
 ```bash
-mvn test       # downloads dependencies, compiles, runs the 151 JUnit tests (offline, no API key)
+mvn test       # downloads dependencies, compiles, runs the 158 JUnit tests (offline, no API key)
 mvn package    # builds target/smartplate-1.0.0.jar (includes all dependencies)
 ```
 
@@ -192,20 +192,29 @@ Other commands: `search <words>`, `show <id>`, `scale <id> <servings>`, `substit
 `nutrition <id>` / `nutrition plan`, `pantry add|update|remove ...`, `strategy fastest`, `trace`
 (what the agent did), `help`, `quit`.
 
-## Testing (Stage 3)
+## Testing and KUMA evaluation (Stage 3)
+
+**Deterministic tests:** `mvn test` runs 158 JUnit tests offline.
+
+**Official KUMA evaluation.** The course runner starts `java -jar my-agent.jar --eval-session`
+once per KUMA Case. The agent answers natural-language inputs, keeps the conversation for the whole
+Case and exports trace evidence over OTLP. Build, preflight and evaluation steps, the model settings
+for Docker and the evidence layout are in [kuma-eval/README.md](kuma-eval/README.md):
 
 ```bash
-mvn test                                            # 151 deterministic JUnit tests, offline
-python agent-tests/run_kuma.py --provider mock      # 33 KUMA agent-behaviour tests, offline
-python agent-tests/run_kuma.py --provider ollama    # the same tests on the local gemma4 model
+kuma-eval/prepare.sh /path/to/KUMA-Java/course-demo     # build; copy my-agent.jar + requirement.md
+SMARTPLATE_AI_PROVIDER=mock python kuma-eval/local_trace_check.py /path/to/KUMA-Java/course-demo
+python kuma-eval/summarize_results.py /path/to/course-demo/results      # after the official runs
+python kuma-eval/replay_case.py results/run_<id>-case.json --provider ollama   # retest one Case
 ```
 
-The KUMA tests need Python 3.10+ and `pip install -r agent-tests/requirements.txt`; setup, options
-and the before/after commands are in [agent-tests/README.md](agent-tests/README.md).
+**Local KUMA tests (33 student-written cases):** `python agent-tests/run_kuma.py --provider mock`
+(or `--provider ollama`), with Python 3.10+ and `pip install -r agent-tests/requirements.txt`; see
+[agent-tests/README.md](agent-tests/README.md).
 
 ## Documents
 
-- **Final report (Stage 3 and the whole project):** [final-report.pdf](final-report.pdf) / [final-report.docx](final-report.docx) (source: [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md))
+- **Stage 3 report (testing, KUMA evaluation, lessons learned):** [stage3-report.pdf](stage3-report.pdf) / [stage3-report.docx](stage3-report.docx) (source: [docs/STAGE3_REPORT.md](docs/STAGE3_REPORT.md))
 - Stage 3 deterministic tests (Part A): [docs/STAGE3_DETERMINISTIC_TESTS.md](docs/STAGE3_DETERMINISTIC_TESTS.md)
 - Stage 3 behavioural requirements and KUMA test cases (Part B): [docs/STAGE3_TEST_DESIGN.md](docs/STAGE3_TEST_DESIGN.md); results in [agent-tests/results/](agent-tests/results/)
 

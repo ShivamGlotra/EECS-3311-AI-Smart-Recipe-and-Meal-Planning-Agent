@@ -23,18 +23,19 @@ extensions find the JUnit tests). Reports are written to `target/surefire-report
 
 ## Results
 
-Run on 29 Nov 2026 with OpenJDK 21.0.11 and Maven 3.9.11 (branch `feat/stage3-testing`, after the
-Stage 3 fixes):
+Run on 9 Dec 2026 with OpenJDK 21.0.13 and Maven 3.9.11 (branch `feat/stage3-testing`, with the
+Stage 3 fixes and the KUMA evaluation entry point):
 
 ```text
-Tests run: 151, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS   (Total time: 3.9 s)
+Tests run: 158, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS   (Total time: about 5 s)
 ```
 
-**151 tests in 23 test classes**: 118 unit tests and 33 integration tests. The integration tests
-are the facade tests (8), CLI (4), JSON session (3), GUI panels (16) and the two tests that run the
-agent through the Gemini and Ollama adapters. Growth: 132 at the Stage 2 deadline, 139 after the
-Stage 2 update (standalone CLI, A9), 142 with the JSON session, 151 after the Stage 3 fixes.
+**158 tests in 25 test classes**: 119 unit tests and 39 integration tests. The integration tests
+are the facade tests (8), CLI (4), JSON session (3), KUMA evaluation session (4), trace export (2),
+GUI panels (16) and the two tests that run the agent through the Gemini and Ollama adapters. Growth: 132 at the Stage 2 deadline, 139 after the
+Stage 2 update (standalone CLI, A9), 142 with the JSON session, 151 after the Stage 3 fixes, 158 with
+the KUMA evaluation session, the AI timeout setting and trace export.
 
 ## What each important class needs, and where it is tested
 
@@ -53,12 +54,14 @@ Types: **N** normal case, **B** boundary, **I** invalid input, **E** exception /
 | `MealPlan`, `PlannedMeal` (Composite), `Days` | A leaf scales nutrition and ingredients to its servings; the composite sums its children; one meal per day, at most 7 days; replace only an existing day; day names in free text, hyphenated words excluded | `MealPlanTest` (4), `DaysTest` (2) | N B I |
 | `CommandHistory`, `ReplaceMealCommand` (Command) | Execute, then undo in reverse order | `CommandHistoryTest` (1), plus undo in `MealPlanningAgentTest`, `SmartRecipeFacadeTest`, CLI and GUI tests | N X |
 | `FastestMealStrategy`, `PantryFirstStrategy` (Strategy) | Sort by time; prefer pantry items; both drop recipes that do not fit the profile | `StrategyTest` (3) | N |
-| `AIModelFactory`, `EnvFile` (Factory) | `auto` falls back to the mock without a key, prefers Claude then Gemini, never picks Ollama on its own; explicit providers honoured; defaults; missing keys reported; unknown provider is a clear error; `.env` parsing; real environment wins over the file | `AIModelFactoryTest` (9), `EnvFileTest` (4) | N B I E |
+| `AIModelFactory`, `EnvFile` (Factory) | `auto` falls back to the mock without a key, prefers Claude then Gemini, never picks Ollama on its own; explicit providers honoured; defaults; missing keys reported; unknown provider is a clear error; `.env` parsing; real environment wins over the file; `SMARTPLATE_AI_TIMEOUT` limits each model call | `AIModelFactoryTest` (10), `EnvFileTest` (4) | N B I E |
 | `AIAdapter`, `AIClient`, `GeminiAdapter`, `OllamaAdapter`, `MockAIModel` (Adapter) | The prompt is translated into each provider's request format; answers are extracted; a missing key fails before any network call; HTTP errors, empty answers, a missing model and an unreachable server become clear `AIServiceException`s; the agent works unchanged through each adapter | `AIModelTest` (5), `GeminiAdapterTest` (4), `OllamaAdapterTest` (5) | N I E X |
 | `SmartRecipeFacade` (Facade) | F01 invalid profile keeps the previous one; F02 pantry actions; F03 empty query; F04–F10 full workflow; plan features need a plan; a new plan clears the undo history; strategy and AI model switching | `SmartRecipeFacadeTest` (8) | N I E X |
 | `MealPlannerCLI` | A scripted session covering every command; errors are shown, not thrown; `undo` with nothing to undo does not claim success; script mode (`--input`) echoes commands and skips comments | `MealPlannerCLITest` (4) | X E |
 | `CommandLineOptions` | Every option (`--cli`, `--input`, `--provider`, `--mock`, `--json`, `--empty`, `--help`); unknown options, missing values and conflicting options are clear errors | `CommandLineOptionsTest` (4) | N I E |
 | `MealPlannerJsonSession` (Stage 3) | State kept between lines (plan → edit → undo); invalid JSON, invalid requests and unknown actions become error replies and the session continues; AI failure reported with the trace | `MealPlannerJsonSessionTest` (3) | X I E |
+| `MealPlannerEvalSession`, `MealPlannerChat` (KUMA evaluation) | One response per input with its id; the conversation (plan, undo, stated preferences) kept across inputs; natural-language messages routed to the right feature; invalid lines, non-text inputs and unsupported requests still get one response | `MealPlannerEvalSessionTest` (4) | X I E |
+| `OtelTraceSession`, `OtlpTraceSessionFactory` (trace evidence) | A plan request becomes `invoke_agent`, `chat` and `execute_tool` spans with prompt, answer, tool arguments and results, all under the agent span; only the runner's OTLP settings are accepted | `OtelTraceSessionTest` (2) | X I |
 | GUI panels | Empty states and disabled actions; errors next to the right field; request, edit, undo and the CHANGED marker; shopping list and nutrition need a plan; the model switcher; the window locks the boxes while a request runs | `GuiPanelsTest` (16) | X I E |
 
 Getters, setters and other trivial methods are not tested on their own.
@@ -88,4 +91,4 @@ in this suite, so the deterministic tests keep it fixed even though KUMA found i
 | S6 | "I'm allergic to shellfish" in the request was not enforced; "meatless" was not understood | KUMA BT-31, BT-32 | allergies and diet words in the request become constraints | `RequestConstraintsTest.allergiesStatedInTheRequestAreEnforced`, `…otherWordsForTheDietsAreUnderstood` |
 
 The analysis of S1–S6 (input, expected and observed behaviour, failure category, likely cause) and
-the before/after KUMA results are in the final report ([FINAL_REPORT.md](FINAL_REPORT.md)).
+the before/after KUMA results are in the Stage 3 report ([STAGE3_REPORT.md](STAGE3_REPORT.md), §5).
