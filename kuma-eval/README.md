@@ -56,5 +56,18 @@ nutrition) correctly have no model span.
    `READ-ME-FIRST.txt` (PowerShell or Bash), with `KUMA_API_KEY` set in the terminal and the
    results directory mounted at `/results`. Repeat until there are 10 completed Cases with distinct
    run IDs; check `Run state: report_ready` for each.
-5. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
+5. **Summarise the ten runs** for the Case reviews (run ID, inputs, Judge status, issues, the agent's
+   replies and trace counts per input):
+   ```bash
+   python kuma-eval/summarize_results.py /path/to/course-demo/results --out kuma-eval/results-summary.md
+   ```
+6. **Retest without credits:** replay an official Case's exact inputs against a build, before and
+   after a fix (same protocol and conversation as the runner):
+   ```bash
+   python kuma-eval/replay_case.py results/run_<id>-case.json --provider ollama \
+          --jar path/to/before.jar --out kuma-eval/retest/run_<id>-before.json
+   python kuma-eval/replay_case.py results/run_<id>-case.json --provider ollama \
+          --out kuma-eval/retest/run_<id>-after.json
+   ```
+7. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
    `results/.kuma/` folder for each run. Redact anything sensitive before committing.
