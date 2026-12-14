@@ -1,0 +1,460 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": {
+    "reply": "Nutrition for the whole plan (5 dinners): 5360 kcal | protein 204.0 g | carbs 700.0 g | fat 192.0 g\n- Monday: 960 kcal | protein 48.0 g | carbs 124.0 g | fat 30.0 g\n- Tuesday: 840 kcal | protein 24.0 g | carbs 136.0 g | fat 22.0 g\n- Wednesday: 1280 kcal | protein 52.0 g | carbs 156.0 g | fat 48.0 g\n- Thursday: 1160 kcal | protein 52.0 g | carbs 124.0 g | fat 48.0 g\n- Friday: 1120 kcal | protein 28.0 g | carbs 160.0 g | fat 44.0 g",
+    "ok": true,
+    "intent": "nutrition",
+    "model": "Ollama (gemma4:e4b)",
+    "remembered_preferences": [],
+    "profile": {
+      "diets": [
+        "vegetarian"
+      ],
+      "allergies": [
+        "peanuts"
+      ],
+      "dislikes": [],
+      "maxTime": 60,
+      "servings": 2
+    },
+    "plan": [
+      {
+        "id": "r11",
+        "name": "Tofu Veggie Stir-Fry",
+        "time": 20,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "tofu",
+            "category": "legume"
+          },
+          {
+            "name": "broccoli",
+            "category": "vegetable"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Monday",
+        "servings": 2
+      },
+      {
+        "id": "r01",
+        "name": "Vegetable Fried Rice",
+        "time": 20,
+        "tags": [
+          "vegetarian",
+          "dairy-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "egg",
+            "category": "egg"
+          },
+          {
+            "name": "frozen peas",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          },
+          {
+            "name": "green onion",
+            "category": "vegetable"
+          }
+        ],
+        "day": "Tuesday",
+        "servings": 2
+      },
+      {
+        "id": "r16",
+        "name": "Margherita Flatbread",
+        "time": 25,
+        "tags": [
+          "vegetarian"
+        ],
+        "ingredients": [
+          {
+            "name": "pizza dough",
+            "category": "grain"
+          },
+          {
+            "name": "tomato sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "mozzarella",
+            "category": "dairy"
+          },
+          {
+            "name": "basil",
+            "category": "herb"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Wednesday",
+        "servings": 2
+      },
+      {
+        "id": "r08",
+        "name": "Black Bean Quesadillas",
+        "time": 15,
+        "tags": [
+          "vegetarian",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "flour tortilla",
+            "category": "grain"
+          },
+          {
+            "name": "black beans",
+            "category": "legume"
+          },
+          {
+            "name": "cheddar cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "salsa",
+            "category": "condiment"
+          }
+        ],
+        "day": "Thursday",
+        "servings": 2
+      },
+      {
+        "id": "r03",
+        "name": "Spaghetti Aglio e Olio",
+        "time": 15,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "dairy-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "spaghetti",
+            "category": "grain"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          },
+          {
+            "name": "chili flakes",
+            "category": "spice"
+          },
+          {
+            "name": "parsley",
+            "category": "herb"
+          }
+        ],
+        "day": "Friday",
+        "servings": 2
+      }
+    ]
+  },
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_49a992eea8ed4827bb568f3c605a9fdf",
+      "case_id": "case_5a86424748d54dc380bfb1f25dd34cda",
+      "input_id": "step-3",
+      "spans": [
+        {
+          "trace_id": "27fc946216087abf13d4068329ef9581",
+          "span_id": "7851c846c0fbd0ac",
+          "parent_span_id": null,
+          "name": "invoke_agent SmartPlate",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281364855563376,
+          "end_time_unix_nano": 1797281364858090793,
+          "duration_nano": 2527417,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "27fc946216087abf13d4068329ef9581",
+          "span_id": "e23fe8916228c2ba",
+          "parent_span_id": "7851c846c0fbd0ac",
+          "name": "execute_tool remember_preferences",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281364855695126,
+          "end_time_unix_nano": 1797281364855884585,
+          "duration_nano": 189459,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "remember_preferences",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "What is the nutrition of the current plan?"
+            },
+            "gen_ai.tool.call.result": {
+              "added": [],
+              "profile": "vegetarian; allergies: peanuts; max 60 min"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "27fc946216087abf13d4068329ef9581",
+          "span_id": "f6660e037a5fe49f",
+          "parent_span_id": "7851c846c0fbd0ac",
+          "name": "execute_tool select_feature",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281364855935751,
+          "end_time_unix_nano": 1797281364855972251,
+          "duration_nano": 36500,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "select_feature",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "What is the nutrition of the current plan?",
+              "plan_exists": true
+            },
+            "gen_ai.tool.call.result": {
+              "feature": "nutrition"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "27fc946216087abf13d4068329ef9581",
+          "span_id": "a30cf0939d16ec6a",
+          "parent_span_id": "7851c846c0fbd0ac",
+          "name": "execute_tool plan_nutrition",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281364856471043,
+          "end_time_unix_nano": 1797281364857325085,
+          "duration_nano": 854042,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "plan_nutrition",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "plan": [
+                "Monday=r11",
+                "Tuesday=r01",
+                "Wednesday=r16",
+                "Thursday=r08",
+                "Friday=r03"
+              ]
+            },
+            "gen_ai.tool.call.result": {
+              "total": "5360 kcal | protein 204.0 g | carbs 700.0 g | fat 192.0 g"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 4,
+      "retained_spans": 4,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_49a992eea8ed4827bb568f3c605a9fdf",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-b7d06c930fb49e546fc514658cbbb3b7",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "eaf15f4249cb8feb15d80b6d9ca3cbeef5677df971f704d654c5f5256d628929",
+          "size_bytes": 3500,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "e691ffc71e80138f36c91188da1639b9baad7cf682b5a8d17e7810f37f267527"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}
