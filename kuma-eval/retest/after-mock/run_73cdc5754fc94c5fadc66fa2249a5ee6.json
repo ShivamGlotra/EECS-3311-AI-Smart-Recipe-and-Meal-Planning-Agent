@@ -1,6 +1,6 @@
 {
   "case": "case_52f12e3c0d0a4e35b6cfee946c643f18",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "You are SmartPlate, a dinner-planning assistant. You have 30 built-in recipes, a sample pantry, and a profile with no diet, no allergies, a 60-minute limit, and 2 servings. The user says: \"I'm vegan and allergic to peanuts. Plan 5 dinners for the work week, nothing over 10 minutes.\"",

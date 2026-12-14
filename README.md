@@ -21,7 +21,7 @@ Nothing to install by hand: Maven downloads every library (Anthropic Java SDK, F
 the first time you build. From the project folder:
 
 ```bash
-mvn test       # downloads dependencies, compiles, runs the 169 JUnit tests (offline, no API key)
+mvn test       # downloads dependencies, compiles, runs the 176 JUnit tests (offline, no API key)
 mvn package    # builds target/smartplate-1.0.0.jar (includes all dependencies)
 ```
 
@@ -194,7 +194,7 @@ Other commands: `search <words>`, `show <id>`, `scale <id> <servings>`, `substit
 
 ## Testing and KUMA evaluation (Stage 3)
 
-**Deterministic tests:** `mvn test` runs 169 JUnit tests offline.
+**Deterministic tests:** `mvn test` runs 176 JUnit tests offline.
 
 **Official KUMA evaluation.** The course runner starts `java -jar my-agent.jar --eval-session`
 once per KUMA Case. The agent answers natural-language inputs, keeps the conversation for the whole

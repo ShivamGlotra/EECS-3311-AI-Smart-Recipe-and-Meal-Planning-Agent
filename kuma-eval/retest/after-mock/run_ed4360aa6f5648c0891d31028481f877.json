@@ -1,6 +1,6 @@
 {
   "case": "case_fea771c0574e4de0990b69e45360300f",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm allergic to peanuts and I want nothing over 30 minutes. Plan 5 dinners for the work week.\" Reply with a JSON object containing a `reply` field with the plan.",

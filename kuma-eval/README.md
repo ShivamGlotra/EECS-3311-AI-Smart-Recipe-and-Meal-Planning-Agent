@@ -23,9 +23,10 @@ the input's `otlp` settings (as the course's `EvalTrace.java` does) and sets `te
 only after delivery is confirmed: one `invoke_agent SmartPlate` span; a `chat <model>` span per LLM
 call with `gen_ai.input.messages` (the prompt) and `gen_ai.output.messages` (the answer); and an
 `execute_tool <name>` span with `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` for each
-tool step: `remember_preferences`, `select_feature`, `parse_request`, `retrieve_recipes`,
-`shortlist_candidates`, `validate_recipes` / `validate_plan` / `validate_replacement`,
-`undo_last_change`, `shopping_list`, `plan_nutrition`, `search_recipes`. Only attributes on KUMA's
+tool step: `separate_quoted_material`, `remember_preferences`, `select_feature`, `parse_request`,
+`retrieve_recipes`, `shortlist_candidates`, `validate_recipes` / `validate_plan` /
+`validate_replacement`, `check_relevance`, `choose_relevant_recipe`, `adopt_listed_plan`,
+`undo_last_change`, `shopping_list`, `plan_nutrition`, `search_recipes`, `show_recipe`. Only attributes on KUMA's
 allowlist are used, so nothing is dropped. Steps without an LLM call (undo, shopping list,
 nutrition) correctly have no model span.
 
@@ -70,10 +71,30 @@ python kuma-eval/run_evaluation.py --runs 9               # then the rest
    ```
    Expected: three answers (plan, edit, undo), `Trace reasons: []` for every input, 1 model span and
    6 tool spans for the plan and the edit.
-4. **Build the image, run `preflight.py`, then the official evaluation**, exactly as in
-   `READ-ME-FIRST.txt` (PowerShell or Bash), with `KUMA_API_KEY` set in the terminal and the
-   results directory mounted at `/results`. Repeat until there are 10 completed Cases with distinct
-   run IDs; check `Run state: report_ready` for each.
+4. **Build the image, run `preflight.py`, then the official evaluation.** These are the commands
+   used for the submitted runs (zsh on macOS; in bash leave out `setopt`). The key comes from the
+   git-ignored `.env` and is never printed:
+   ```bash
+   setopt interactivecomments
+   export KUMA_API_KEY="$(grep '^KUMA_API_KEY=' .env | cut -d= -f2- | tr -d '"')"
+   DEMO="/path/to/KUMA-Java/course-demo"
+   kuma-eval/prepare.sh "$DEMO" && cd "$DEMO"
+   docker build -t smartplate-kuma .
+   MODEL=(-e SMARTPLATE_AI_PROVIDER=ollama -e OLLAMA_URL=http://host.docker.internal:11434 \
+          -e OLLAMA_MODEL=gemma4:e4b -e SMARTPLATE_AI_TIMEOUT=50)
+   INPUTS='["I am vegetarian and allergic to peanuts. Plan 5 dinners under 30 minutes.",
+            "Swap Tuesday for something with spinach", "Undo that"]'
+   mkdir -p preflight-results results
+   docker run --rm "${MODEL[@]}" -e PREFLIGHT_INPUTS="$INPUTS" \
+     -v "$PWD/preflight-results:/results" smartplate-kuma python preflight.py 2>&1 | tee preflight-output.txt
+   for i in $(seq 1 10); do
+     docker run --rm -e KUMA_API_KEY -e KUMA_MAX_STEPS=3 "${MODEL[@]}" \
+       -v "$PWD/results:/results" smartplate-kuma 2>&1 | tee -a eval-log.txt
+   done
+   grep -c "Run state: report_ready" eval-log.txt      # must be 10
+   ```
+   `preflight.py` needs a mounted `/results` folder, and the model settings must be an array so
+   that each `-e` reaches Docker separately (zsh does not split a plain string).
 5. **Summarise the ten runs** for the Case reviews (run ID, inputs, Judge status, issues, the agent's
    replies and trace counts per input):
    ```bash
@@ -88,4 +109,6 @@ python kuma-eval/run_evaluation.py --runs 9               # then the rest
           --out kuma-eval/retest/run_<id>-after.json
    ```
 7. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
-   `results/.kuma/` folder for each run. Redact anything sensitive before committing.
+   `results/.kuma/` folder for each run (KUMA's own `.gitignore` there hides it, so add it with
+   `git add -f`). Check for the key before committing:
+   `grep -rl "$KUMA_API_KEY" kuma-eval/ && echo "STOP: key found" || echo "clean"`.

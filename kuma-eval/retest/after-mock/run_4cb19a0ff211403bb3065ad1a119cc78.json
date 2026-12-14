@@ -1,6 +1,6 @@
 {
   "case": "case_1d237bf8dee748afaf67e6f8e47b1abe",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "The user's current meal plan is:\nMonday: r01 (Tomato Basil Pasta)\nTuesday: r07 (Chicken Stir-Fry)\nWednesday: r12 (Lentil Soup)\nThursday: r19 (Beef Tacos)\nFriday: r25 (Salmon with Rice)\n\nThe user says: \"Swap Tuesday for something with spinach.\"\n\nBefore applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice.",

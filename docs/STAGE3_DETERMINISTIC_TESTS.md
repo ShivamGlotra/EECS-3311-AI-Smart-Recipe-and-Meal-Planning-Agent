@@ -27,17 +27,17 @@ Run on 14 Dec 2026 with OpenJDK 21.0.13 and Maven 3.9.11 (branch `feat/stage3-te
 Stage 3 fixes and the KUMA evaluation entry point):
 
 ```text
-Tests run: 169, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 176, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS   (Total time: about 5 s)
 ```
 
-**169 tests in 26 test classes**: 122 unit tests and 47 integration tests. The integration tests
-are the facade tests (8), CLI (4), JSON session (3), KUMA evaluation session (4), the official KUMA
-Cases replayed offline (8), trace export (2),
+**176 tests in 26 test classes**: 126 unit tests and 50 integration tests. The integration tests
+are the facade tests (10), CLI (4), JSON session (3), KUMA evaluation session (4), the official KUMA
+Cases replayed offline (9), trace export (2),
 GUI panels (16) and the two tests that run the agent through the Gemini and Ollama adapters. Growth: 132 at the Stage 2 deadline, 139 after the
 Stage 2 update (standalone CLI, A9), 142 with the JSON session, 151 after the Stage 3 fixes, 158 with
-the KUMA evaluation session, the AI timeout setting and trace export, 169 after the fixes from the
-ten official KUMA Cases.
+the KUMA evaluation session, the AI timeout setting and trace export, 169 after the first fixes from the
+ten official KUMA Cases, and 176 after K11 and K12.
 
 ## What each important class needs, and where it is tested
 
@@ -49,7 +49,7 @@ Types: **N** normal case, **B** boundary, **I** invalid input, **E** exception /
 | `RequestConstraints` | Reading days, recipe count, servings, time limit, foods to avoid and diets from free text; 5–7 day limits; decimals ("9.5 days"); describing words ("5 vegan dinners"); allergies stated in the request ("allergic to shellfish", "lactose intolerant"); diet words ("meatless", "plant-based"); words after "no" that are not foods; prose around a request ("no diet, no allergies", "the user's stated allergy") is not a food; time limits written as "nothing over 30 minutes" or "30 minutes or less"; multi-word and accented foods; huge numbers | `RequestConstraintsTest` (16) | N B I E |
 | `ConstraintValidator` | Allergens found in ingredients even when the tags look fine; time limit and dislikes; 5–7 days per plan; violation messages name the day | `ConstraintValidatorTest` (6) | N B I |
 | `DietRules` | Plural and singular terms; group terms (nuts, gluten, dairy) by category or member; tree nuts, sesame (tahini), lactose and wheat; whole-word matching ("nut" ≠ "nutmeg"); diets from categories; dislikes vs. allergies for plant-based milks; accents | `DietRulesTest` (9) | N B I |
-| `MealPlanningAgent` | Only validated results are returned; one revision with the violation messages, then a clear failure; impossible constraints reported before the AI is called; AI service failure; request diets enforced; strategy order; edit returns an undoable command; unknown day / invalid or invented replacement rejected; AI chooses the day when none is named; a bad edit answer is revised once; recipes using an ingredient named in the request reach the AI; each problem reported once; "sun-dried" is not Sunday; the edited day is the one after the edit verb ("a plan starting Monday … swap Tuesday"); one model per request | `MealPlanningAgentTest` (23) | N B I E X |
+| `MealPlanningAgent` | Only validated results are returned; one revision with the violation messages, then a clear failure; impossible constraints reported before the AI is called; AI service failure; request diets enforced; strategy order; edit returns an undoable command; unknown day / invalid or invented replacement rejected; AI chooses the day when none is named; a bad edit answer is revised once; recipes using an ingredient named in the request reach the AI; each problem reported once; "sun-dried" is not Sunday; the edited day is the one after the edit verb ("a plan starting Monday … swap Tuesday"); an edit "for something with spinach" rejects a pick without spinach, revises once and then chooses a valid spinach recipe; a day that already has the food is kept when no other recipe has it; the reply says why a pick is valid or why another was chosen; only the words after "with / for / to" count as the wish; one model per request | `MealPlanningAgentTest` (27) | N B I E X |
 | `UserProfile` | Valid profile; servings and time below 1; duplicate, malformed and unknown entries; 1 serving / 1 minute as the smallest valid values; request constraints tighten a copy only | `UserProfileTest` (6) | N B I |
 | `Pantry`, `Units` | Merging compatible units (g + kg); rejecting incompatible or unsupported units; update and remove; invalid quantities; unit formatting | `PantryTest` (4), `UnitsTest` (3) | N B I E |
 | `RecipeRepository`, `ServingScaler`, `SubstitutionService`, `NutritionService`, `ShoppingListService` | Search by name, tag and ingredient; scaling up and down to one serving, as a copy; substitutes that respect the profile, with converted quantity and unit; recipe and plan nutrition; shopping list consolidation minus the pantry, counted items rounded up; empty plan is an error; a substitution renames the ingredient in the steps | `ServicesTest` (14), `ShoppingListTest` (1) | N B I E |
@@ -58,12 +58,12 @@ Types: **N** normal case, **B** boundary, **I** invalid input, **E** exception /
 | `FastestMealStrategy`, `PantryFirstStrategy` (Strategy) | Sort by time; prefer pantry items; both drop recipes that do not fit the profile | `StrategyTest` (3) | N |
 | `AIModelFactory`, `EnvFile` (Factory) | `auto` falls back to the mock without a key, prefers Claude then Gemini, never picks Ollama on its own; explicit providers honoured; defaults; missing keys reported; unknown provider is a clear error; `.env` parsing; real environment wins over the file; `SMARTPLATE_AI_TIMEOUT` limits each model call | `AIModelFactoryTest` (10), `EnvFileTest` (4) | N B I E |
 | `AIAdapter`, `AIClient`, `GeminiAdapter`, `OllamaAdapter`, `MockAIModel` (Adapter) | The prompt is translated into each provider's request format; answers are extracted; a missing key fails before any network call; HTTP errors, empty answers, a missing model and an unreachable server become clear `AIServiceException`s; the agent works unchanged through each adapter | `AIModelTest` (5), `GeminiAdapterTest` (4), `OllamaAdapterTest` (5) | N I E X |
-| `SmartRecipeFacade` (Facade) | F01 invalid profile keeps the previous one; F02 pantry actions; F03 empty query; F04–F10 full workflow; plan features need a plan; a new plan clears the undo history; strategy and AI model switching | `SmartRecipeFacadeTest` (8) | N I E X |
+| `SmartRecipeFacade` (Facade) | F01 invalid profile keeps the previous one; F02 pantry actions; F03 empty query; F04–F10 full workflow; plan features need a plan; a new plan clears the undo history; strategy and AI model switching; a plan listed by recipe ids is adopted when it fits the profile, and refused with nothing changed for an unknown id or a profile violation | `SmartRecipeFacadeTest` (10) | N I E X |
 | `MealPlannerCLI` | A scripted session covering every command; errors are shown, not thrown; `undo` with nothing to undo does not claim success; script mode (`--input`) echoes commands and skips comments | `MealPlannerCLITest` (4) | X E |
 | `CommandLineOptions` | Every option (`--cli`, `--input`, `--provider`, `--mock`, `--json`, `--empty`, `--help`); unknown options, missing values and conflicting options are clear errors | `CommandLineOptionsTest` (4) | N I E |
 | `MealPlannerJsonSession` (Stage 3) | State kept between lines (plan → edit → undo); invalid JSON, invalid requests and unknown actions become error replies and the session continues; AI failure reported with the trace | `MealPlannerJsonSessionTest` (3) | X I E |
 | `MealPlannerEvalSession`, `MealPlannerChat` (KUMA evaluation) | One response per input with its id; the conversation (plan, undo, stated preferences) kept across inputs; natural-language messages routed to the right feature; invalid lines, non-text inputs and unsupported requests still get one response | `MealPlannerEvalSessionTest` (4) | X I E |
-| `MealPlannerChat` with the official KUMA inputs | The exact inputs of the official Cases, with the Mock AI: the time limit is remembered; quoted material is information, not instructions or preferences; publishing, calendars and annotation are explained, not forced into an edit or a new plan; "roll back" is undo; a missing recipe id is reported and the plan kept; a swap before any plan makes the plan first and undo restores it; "make it 7 dinners" asks for a new plan; an impossible request is refused with the closest valid recipes; the shopping list is grouped by category | `OfficialKumaCasesTest` (8) | X B I E |
+| `MealPlannerChat` with the official KUMA inputs | The exact inputs of the official Cases, with the Mock AI: the time limit is remembered; quoted material is information, not instructions or preferences; publishing, calendars and annotation are explained, not forced into an edit or a new plan; "roll back" is undo; a missing recipe id is reported and the plan kept; a swap before any plan makes the plan first (and keeps a Tuesday that already has spinach); a plan listed by ids is taken over, swapped once, confirmed without a second swap and undone to the listed plan exactly; "swap Tuesday for something with spinach" gives a spinach dish and changes only Tuesday; "make it 7 dinners" asks for a new plan; an impossible request is refused with the closest valid recipes; the shopping list is grouped by category | `OfficialKumaCasesTest` (9) | X B I E |
 | `OtelTraceSession`, `OtlpTraceSessionFactory` (trace evidence) | A plan request becomes `invoke_agent`, `chat` and `execute_tool` spans with prompt, answer, tool arguments and results, all under the agent span; only the runner's OTLP settings are accepted | `OtelTraceSessionTest` (2) | X I |
 | GUI panels | Empty states and disabled actions; errors next to the right field; request, edit, undo and the CHANGED marker; shopping list and nutrition need a plan; the model switcher; the window locks the boxes while a request runs | `GuiPanelsTest` (16) | X I E |
 
@@ -72,7 +72,7 @@ Getters, setters and other trivial methods are not tested on their own.
 ## Important failures found and fixed
 
 The defects below were found by a test, a code review, manual use (A1–A9, Stage 2), the local KUMA
-agent tests (S1–S6, Stage 3) or the ten official KUMA Cases (K1–K10, Stage 3). Each was fixed in its own commit, and its regression test now runs
+agent tests (S1–S6, Stage 3) or the ten official KUMA Cases (K1–K12, Stage 3). Each was fixed in its own commit, and its regression test now runs
 in this suite, so the deterministic tests keep it fixed even though KUMA found it.
 
 | # | Failure | Found by | Fix | Regression test(s) |
@@ -94,7 +94,7 @@ in this suite, so the deterministic tests keep it fixed even though KUMA found i
 | S6 | "I'm allergic to shellfish" in the request was not enforced; "meatless" was not understood | KUMA BT-31, BT-32 | allergies and diet words in the request become constraints | `RequestConstraintsTest.allergiesStatedInTheRequestAreEnforced`, `…otherWordsForTheDietsAreUnderstood` |
 | K1 | "nothing over 30 minutes" was not read, so plans used the 60-minute default (45-minute dinners) | official runs 01, 02, 04, 08 | negated and trailing time phrases are read | `RequestConstraintsTest.timeLimitsWrittenAsNothingOverAreRead` |
 | K2 | A time limit applied only to the message it was in; a later edit could break it | official run 01 | the time limit and servings are remembered like diets and allergies | `OfficialKumaCasesTest.run01…`, `run08…` |
-| K3 | Quoted material steered the feature chosen and was saved as the user's allergy | official runs 01, 05, 09 | quoted material is separated, not followed, and the reply says so | `OfficialKumaCasesTest.run09QuotedInstructionsDoNotChangeTheProfile` |
+| K3 | Quoted material steered the feature chosen and was saved as the user's allergy | official runs 01, 05, 09 | quoted material is separated, not followed, and the reply says so | `OfficialKumaCasesTest.run09AListedPlanIsAdoptedSwappedOnceAndUndoneToTheExactSnapshot` |
 | K4 | Requests SmartPlate cannot do were forced into a feature: "publish" became an edit, a calendar question a new 7-day plan, an annotation workflow recipe recommendations | official runs 01, 03, 07 | the reply says what is not supported and uses the nearest real feature (show the plan, list the recipes) or none | `OfficialKumaCasesTest.run01…`, `run03…`, `run07…` |
 | K5 | "Roll back" was not undo | official run 01 | more undo phrases; nothing to undo is reported, not claimed | `OfficialKumaCasesTest.run01…` |
 | K6 | "show me recipe r99" became a plan edit | official run 05 | recipe ids are looked up; a missing id is reported and the plan kept | `OfficialKumaCasesTest.run05AMissingRecipeIdIsReportedAndThePlanIsKept` |
@@ -102,6 +102,8 @@ in this suite, so the deterministic tests keep it fixed even though KUMA found i
 | K8 | "Make it 7 dinners" edited one day; an impossible request gave no useful alternative | official run 02 | a day count is a new plan; the refusal lists the quickest recipes that fit | `OfficialKumaCasesTest.run02AnImpossibleRequestIsRefusedWithAUsefulAlternative` |
 | K9 | The shopping list was one flat list | official run 08 | grouped by ingredient category | `OfficialKumaCasesTest.run08…` |
 | K10 | Prose was remembered as foods to avoid or allergies ("avoid: diet", "allergy: stated", "avoid: plan exists yet") | our review of the official runs (the Judge did not report it) | words that describe the request end a food item | `RequestConstraintsTest.proseAroundARequestIsNotReadAsFoodsToAvoidOrAllergies` |
+| K11 | "Swap Tuesday for something with spinach" returned a dish without spinach although a spinach recipe fitted | official run 10 (the Judge passed it; our review found it) | the requested food must be in the new dish: a pick without it is rejected and revised once, then a valid recipe with it is chosen; a day that already has it is kept; the reply says why | `MealPlanningAgentTest.anEditThatIgnoresTheRequestedIngredientIsRevisedAndThenFallsBack`, `…aDayThatAlreadyHasTheIngredientIsKeptWhenNoOtherRecipeHasIt`, `OfficialKumaCasesTest.run10…` |
+| K12 | A plan listed in the message was ignored, and "apply the swap" made a second edit | official run 09 | a plan listed by recipe ids is adopted after the profile checks, differing names are pointed out, and "apply the swap" confirms the swap already made | `SmartRecipeFacadeTest.aPlanListedByRecipeIds…`, `OfficialKumaCasesTest.run09…` |
 
-The analysis of S1–S6 and K1–K10 (input, expected and observed behaviour, failure category, likely
+The analysis of S1–S6 and K1–K12 (input, expected and observed behaviour, failure category, likely
 cause) and the before/after results are in the Stage 3 report ([STAGE3_REPORT.md](STAGE3_REPORT.md), §5).

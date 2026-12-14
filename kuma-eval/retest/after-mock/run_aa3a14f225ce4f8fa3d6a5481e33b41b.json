@@ -1,6 +1,6 @@
 {
   "case": "case_17f61f2341474c718130d244e9afb6f7",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "Set up a recurring weekly dinner plan for 5 dinners, starting Monday, for a user in the America/New_York timezone. The user is vegetarian and allergic to peanuts, with a 30-minute cooking limit. Use the built-in recipe collection and pantry. Return the plan with each dinner's recipe name and cooking time.",

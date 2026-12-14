@@ -1,6 +1,6 @@
 {
   "case": "case_8fcd6b62e0a74dc1b6d3b7196be283b4",
-  "jar": "/tmp/claude-0/s/951369193691/scratchpad/before/target/smartplate-1.0.0.jar",
+  "jar": "smartplate-1.0.0.jar built from b68fe75 (code of the official runs)",
   "steps": [
     {
       "input": "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints.",

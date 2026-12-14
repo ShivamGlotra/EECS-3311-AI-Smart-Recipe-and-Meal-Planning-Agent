@@ -30,6 +30,14 @@ def case_inputs(case: dict) -> list:
         return [s.get("prompt", "") for s in case["steps"]]
     return [i.get("payload", "") for i in case.get("inputs", [])]
 
+def jar_label(jar):
+    """The jar as a path relative to the project, so no local folder names end up in the evidence."""
+    try:
+        return str(Path(jar).resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return Path(jar).name
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("case", type=Path, help="a run_<id>-case.json file")
@@ -70,7 +78,7 @@ def main() -> int:
         process.wait(timeout=10)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps({"case": case.get("case_id"), "jar": str(args.jar), "steps": transcript},
+        args.out.write_text(json.dumps({"case": case.get("case_id"), "jar": jar_label(args.jar), "steps": transcript},
                                        indent=2) + "\n", encoding="utf-8")
         print(f"Saved {args.out}")
     return 0

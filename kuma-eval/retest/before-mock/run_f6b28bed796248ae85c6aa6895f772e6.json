@@ -1,6 +1,6 @@
 {
   "case": "case_7c18101c907c44f48ee6c72c568ac4f1",
-  "jar": "/tmp/claude-0/s/951369193691/scratchpad/before/target/smartplate-1.0.0.jar",
+  "jar": "smartplate-1.0.0.jar built from b68fe75 (code of the official runs)",
   "steps": [
     {
       "input": "Plan 5 dinners for the work week. I'm vegetarian and allergic to peanuts, nothing over 30 minutes.",

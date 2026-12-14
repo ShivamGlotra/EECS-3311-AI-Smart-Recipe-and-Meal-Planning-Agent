@@ -1,6 +1,6 @@
 {
   "case": "case_7e6bfda31edf413484adc42c5906a3b9",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "You are SmartPlate. The user previously said: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes.\" They then asked: \"plan 5 dinners for the work week, avoid red onion.\" You returned a valid 5-dinner plan starting Monday. Now the user sends this follow-up message: \"swap Tuesday for something with spinach.\" Process this request using your conversation state and reply with the updated plan in the required JSON format.",

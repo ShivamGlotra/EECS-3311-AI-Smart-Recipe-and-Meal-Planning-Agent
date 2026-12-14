@@ -215,8 +215,8 @@ IntelliJ runs the app from the project folder, so it finds `.env` too.
   Add `--cli` in *Run → Edit Configurations → Program arguments* for the CLI.
 - **Debug:** click in the gutter next to a line number to add a red breakpoint, then use the 🐞
   button instead of ▶. The program pauses there and you can inspect every variable (like Chrome
-  DevTools breakpoints). Good breakpoints: `SmartRecipeFacade.createMealPlan` (:143),
-  `MealPlanningAgent.createPlan` (:164), `ConstraintValidator.validateRecipe` (:23).
+  DevTools breakpoints). Good breakpoints: `SmartRecipeFacade.createMealPlan` (:197),
+  `MealPlanningAgent.createPlan` (:182), `ConstraintValidator.validateRecipe` (:23).
 - Run a test: open the test file and click ▶ next to the class or method.
 
 **VS Code** (the closest thing to `package.json` scripts): `.vscode/tasks.json` defines
@@ -366,12 +366,12 @@ all receive **the same facade object**, so they share one profile, one pantry an
 | **Composite** | one meal and a whole plan treated the same | `PlanComponent`, `MealPlan`, `PlannedMeal` | a component tree where parent = sum of children |
 
 ### 7.1 Facade — `facade/SmartRecipeFacade.java`
-One public method per feature: `setupProfile` (:93), `managePantry` (:106), `searchRecipes` (:128),
-`recommendRecipes` (:136), `createMealPlan` (:143), `editMealPlan` (:152), `undoLastChange` (:160),
-`adjustServings` (:169), `substituteIngredient` (:178), `calculateRecipeNutrition` (:191),
-`calculatePlanNutrition` (:196), `generateShoppingList` (:202). Helpers for the UI: `getProfile`,
+One public method per feature: `setupProfile` (:100), `managePantry` (:160), `searchRecipes` (:182),
+`recommendRecipes` (:190), `createMealPlan` (:197), `editMealPlan` (:206), `undoLastChange` (:249),
+`adjustServings` (:258), `substituteIngredient` (:267), `calculateRecipeNutrition` (:280),
+`calculatePlanNutrition` (:285), `generateShoppingList` (:291). Helpers for the UI: `getProfile`,
 `getPantry`, `getCurrentPlan`, `canUndo`, `getRecipe`, `getAllRecipes`, `getLastSubstitution`,
-`setStrategy` (:243), `getStrategyName`, `getAIModelName`, `getLastAgentTrace` (:293).
+`setStrategy` (:332), `getStrategyName`, `getAIModelName`, `getLastAgentTrace` (:398).
 State it owns: `profile`, `pantry`, `currentPlan`, `lastSubstitution`.
 
 ### 7.2 Adapter — `ai/`
@@ -381,25 +381,25 @@ State it owns: `profile`, `pantry`, `currentPlan`, `lastSubstitution`.
   then `extractText` (:78) gets the text back, or throws `AIServiceException`.
 - `AIClient` (`ai/AIClient.java:22`): reads `ANTHROPIC_API_KEY` / `SMARTPLATE_AI_MODEL`
   (`fromEnvironment` :38) and calls the Anthropic SDK (`sendRequest` :53).
-- `OllamaAdapter` (`ai/OllamaAdapter.java:31`): the same job for a local model. `generate` (:73) POSTs
-  `buildRequestBody` (:98: model, `stream: false`, the same `SYSTEM_PROMPT`, the prompt, temperature 0.2)
-  to `<OLLAMA_URL>/api/chat`; `extractText` (:110) reads `message.content`, drops `<think>…</think>`
-  (`stripThinking` :135) and maps 404 → "ollama pull <model>", other HTTP errors, connection refused
+- `OllamaAdapter` (`ai/OllamaAdapter.java:31`): the same job for a local model. `generate` (:78) POSTs
+  `buildRequestBody` (:103: model, `stream: false`, the same `SYSTEM_PROMPT`, the prompt, temperature 0.2)
+  to `<OLLAMA_URL>/api/chat`; `extractText` (:115) reads `message.content`, drops `<think>…</think>`
+  (`stripThinking` :140) and maps 404 → "ollama pull <model>", other HTTP errors, connection refused
   and timeouts (180 s) to `AIServiceException`.
-- `GeminiAdapter` (`ai/GeminiAdapter.java:30`): the same job for Google Gemini. `generate` (:70) POSTs
-  `buildRequestBody` (:97: `systemInstruction` = `SYSTEM_PROMPT`, `contents` = the prompt) to
+- `GeminiAdapter` (`ai/GeminiAdapter.java:30`): the same job for Google Gemini. `generate` (:75) POSTs
+  `buildRequestBody` (:102: `systemInstruction` = `SYSTEM_PROMPT`, `contents` = the prompt) to
   `/v1beta/models/<model>:generateContent`, with the key in the `x-goog-api-key` header (never in the URL).
-  `extractText` (:107) joins the answer parts (skipping "thought" parts) and maps a bad key, unknown
+  `extractText` (:112) joins the answer parts (skipping "thought" parts) and maps a bad key, unknown
   model (404), rate limit (429), blocked prompt and empty answer to `AIServiceException`.
-- `AIModelFactory` (`ai/AIModelFactory.java`): `create(env)` (:55) handles `auto` (Claude key → Claude,
-  else Gemini key → Gemini, else Mock; never Ollama) and otherwise calls `forProvider(name, env)` (:69),
-  a `switch` over mock / anthropic / gemini / ollama. `missingSetting` (:94) says which key is missing;
-  `providerOf` (:106) maps a model back to its name. It takes the environment as a `Map`, so tests pass a fake one.
+- `AIModelFactory` (`ai/AIModelFactory.java`): `create(env)` (:58) handles `auto` (Claude key → Claude,
+  else Gemini key → Gemini, else Mock; never Ollama) and otherwise calls `forProvider(name, env)` (:72),
+  a `switch` over mock / anthropic / gemini / ollama. `missingSetting` (:104) says which key is missing;
+  `providerOf` (:116) maps a model back to its name. It takes the environment as a `Map`, so tests pass a fake one.
 - `EnvFile` (`ai/EnvFile.java`): `load()` = the real environment + the `KEY=value` lines of `./.env`
   (environment wins). Like `dotenv` in Node.
-- **Switching at run time:** the GUI's AI model box calls `facade.setAIProvider(name)` (`SmartRecipeFacade.java:279`),
+- **Switching at run time:** the GUI's AI model box calls `facade.setAIProvider(name)` (`SmartRecipeFacade.java:368`),
   which re-reads the settings (so a key added to `.env` works without a restart), refuses with a
-  clear message if the key is missing, and otherwise calls `MealPlanningAgent.setAIModel` (:87).
+  clear message if the key is missing, and otherwise calls `MealPlanningAgent.setAIModel` (:97).
 - `MockAIModel` (`ai/MockAIModel.java:40`): same interface, no network.
 
 ### 7.3 Strategy — `strategy/`
@@ -408,7 +408,7 @@ State it owns: `profile`, `pantry`, `currentPlan`, `lastSubstitution`.
 - `PantryFirstStrategy.selectRecipes` (:19): filter, then sort by "number of pantry ingredients"
   (descending), then cooking time, then id.
 - `FastestMealStrategy.selectRecipes` (:15): filter, then sort by cooking time, then id.
-- The agent is the "context": `MealPlanningAgent.setStrategy` (:74). The GUI combo box calls
+- The agent is the "context": `MealPlanningAgent.setStrategy` (:84). The GUI combo box calls
   `facade.setStrategy("fastest")` (`MealPlannerGUI.statusArea`, :122).
 
 ### 7.4 Command — `command/`
@@ -416,7 +416,7 @@ State it owns: `profile`, `pantry`, `currentPlan`, `lastSubstitution`.
   new meal in, `undo()` (:30) puts the old one back.
 - `CommandHistory` (:12): `execute` (:16) runs + pushes; `undo` (:22) pops + undoes;
   `canUndo` (:31); `clear` (:36) is called when a new plan is created.
-- The agent **creates** the command (`editPlan`), the facade **runs** it (`editMealPlan`, :138).
+- The agent **creates** the command (`editPlan`), the facade **runs** it (`editMealPlan`, :206).
 
 ### 7.5 Composite — `plan/`
 - `PlanComponent` (:14): `getNutrition()`, `getIngredients()`, `getCookingTime()`.
@@ -435,38 +435,38 @@ State it owns: `profile`, `pantry`, `currentPlan`, `lastSubstitution`.
 | # | What happens | Where |
 |---|---|---|
 | 1 | Button was wired to `createPlan()` | `gui/AssistantPanel.java:137` `buildRequestBar` |
-| 2 | Read the text; blank → red error, stop | `AssistantPanel.java:318` `createPlan` → `:391` `requestText` |
-| 3 | Disable buttons, show "Working…", run in background | `:370` `runAI` → `gui/TaskRunner.java:17` |
-| 4 | **Facade** forwards to the agent | `facade/SmartRecipeFacade.java:143` `createMealPlan` |
-| 5 | Read constraints from the text ("5 dinners", "avoid mushrooms"…) | `agent/RequestConstraints.java:64` `parse` |
-| 6 | Number of days must be 5–7 or error | `RequestConstraints.java:173` `planDays` |
-| 7 | Get all 30 recipes, strategy filters + sorts, keep 15 | `agent/MealPlanningAgent.java:298` `shortlist` |
-| 8 | Build the prompt (profile, candidates, response format) | `MealPlanningAgent.java:337` `newPrompt` |
-| 9 | Ask the AI | `MealPlanningAgent.java:312` `callAI` → `MockAIModel.generate` (:76) or `AIAdapter.generate` (:42) |
-| 10 | Parse "Monday: r03" lines | `MealPlanningAgent.java:370` `parsePlan` |
-| 11 | Unknown id → violation; known → `PlannedMeal` added | `:309` `lookup`, `plan/MealPlan.java:26` `addMeal` |
+| 2 | Read the text; blank → red error, stop | `AssistantPanel.java:318` `createPlan` → `:397` `requestText` |
+| 3 | Disable buttons, show "Working…", run in background | `:376` `runAI` → `gui/TaskRunner.java:17` |
+| 4 | **Facade** forwards to the agent | `facade/SmartRecipeFacade.java:197` `createMealPlan` |
+| 5 | Read constraints from the text ("5 dinners", "avoid mushrooms"…) | `agent/RequestConstraints.java:101` `parse` |
+| 6 | Number of days must be 5–7 or error | `RequestConstraints.java:239` `planDays` |
+| 7 | Get all 30 recipes, strategy filters + sorts, keep 15 | `agent/MealPlanningAgent.java:503` `shortlist` |
+| 8 | Build the prompt (profile, candidates, response format) | `MealPlanningAgent.java:654` `newPrompt` |
+| 9 | Ask the AI | `MealPlanningAgent.java:628` `callAI` → `MockAIModel.generate` (:76) or `AIAdapter.generate` (:42) |
+| 10 | Parse "Monday: r03" lines | `MealPlanningAgent.java:687` `parsePlan` |
+| 11 | Unknown id → violation; known → `PlannedMeal` added | `:645` `lookup`, `plan/MealPlan.java:26` `addMeal` |
 | 12 | **Validate** the plan | `agent/ConstraintValidator.java:48` `validatePlan` → `:23` `validateRecipe` |
-| 13 | Problems? Ask once more with `PREVIOUS_VIOLATIONS` + `EXCLUDE`. Still bad → exception | loop in `MealPlanningAgent.createPlan` (:164) |
-| 14 | Facade stores the plan, clears undo history | `SmartRecipeFacade.java:143` |
-| 15 | Back on the UI thread: fill the table, show success + trace | `AssistantPanel.java:467` `refreshPlan`, `:404` `showTrace` |
+| 13 | Problems? Ask once more with `PREVIOUS_VIOLATIONS` + `EXCLUDE`. Still bad → exception | loop in `MealPlanningAgent.createPlan` (:182) |
+| 14 | Facade stores the plan, clears undo history | `SmartRecipeFacade.java:197` |
+| 15 | Back on the UI thread: fill the table, show success + trace | `AssistantPanel.java:467` `refreshPlan`, `:413` `showTrace` |
 
 ### 8.2 GUI: **Edit plan** and **Undo**
 
 1. `AssistantPanel.editPlan` (:331) takes a `snapshot()` (:506) of day → recipe first.
-2. `facade.editMealPlan` (:152) → `agent.editPlan` (`MealPlanningAgent.java:229`):
-   finds the day in the text (`findDay` :394), asks the AI for `DAY:` + `RECIPE:`, checks the recipe
+2. `facade.editMealPlan` (:206) → `agent.editPlan` (`MealPlanningAgent.java:250`):
+   finds the day in the text (`findDay` :719), asks the AI for `DAY:` + `RECIPE:`, checks the recipe
    exists, is different, and passes `validateRecipe`. Then it returns a `ReplaceMealCommand`.
 3. The facade runs it: `CommandHistory.execute` (:16) → `ReplaceMealCommand.execute` (:25) →
    `MealPlan.replaceMeal` (:43).
 4. The panel compares snapshots (`firstDifference` :517) to know which day changed. It sets
    `changedDay` (tinted row + "CHANGED" tag, `PlanRenderer` :761) and shows the before → now card
    (`comparison` :715).
-5. **Undo:** `AssistantPanel.undo` (:350) → `facade.undoLastChange` (:160) →
+5. **Undo:** `AssistantPanel.undo` (:350) → `facade.undoLastChange` (:249) →
    `CommandHistory.undo` (:22) → `ReplaceMealCommand.undo` (:30).
 
 ### 8.3 GUI: **Shopping list**
 
-`AssistantPanel.loadShoppingList` (:529) → `facade.generateShoppingList` (:202) →
+`AssistantPanel.loadShoppingList` (:529) → `facade.generateShoppingList` (:291) →
 `ShoppingListService.generate` (`service/ShoppingListService.java:20`):
 1. `plan.getIngredients()`: every ingredient of every day, already scaled to that day's servings.
 2. Invalid quantities are skipped with a note; the rest go into a `ShoppingList`.
@@ -478,8 +478,8 @@ The panel also computes "Covered by your pantry" (plan ingredients you have that
 
 ### 8.4 CLI: typing `plan weekday dinners`
 
-`app/SmartPlateApp.java:35` `main` → `MealPlannerCLI.runLoop` (:76) reads a line →
-`handle` (:112) → `case "plan"` (:144) → `facade.createMealPlan(...)` → `printPlan` (:324).
+`app/SmartPlateApp.java:48` `main` → `MealPlannerCLI.runLoop` (:84) reads a line →
+`handle` (:130) → `case "plan"` (:144) → `facade.createMealPlan(...)` → `printPlan` (:342).
 The same facade method as the GUI, so the behaviour is identical.
 
 ---
@@ -487,8 +487,8 @@ The same facade method as the GUI, so the behaviour is identical.
 ## 9. File-by-file reference: functions and algorithms
 
 ### 9.1 `app/SmartPlateApp.java`
-- `main(args)` (:45): `CommandLineOptions.parse(args)` reads the options (an unknown option or a missing
-  value throws `IllegalArgumentException`). `chooseModel(provider)` (:99) uses the `--provider` /
+- `main(args)` (:48): `CommandLineOptions.parse(args)` reads the options (an unknown option or a missing
+  value throws `IllegalArgumentException`). `chooseModel(provider)` (:105) uses the `--provider` /
   `--mock` choice if there is one (a missing key is an error), otherwise
   `AIModelFactory.fromEnvironment()`. Any of these errors is printed and the program exits with status 2.
   Then it creates the facade, adds `SampleData.pantry()` unless `--empty`, and starts: a task file
@@ -497,19 +497,19 @@ The same facade method as the GUI, so the behaviour is identical.
 
 ### 9.2 `facade/SmartRecipeFacade.java`
 Every method validates its input, calls one subsystem, and returns or throws. Notes:
-- `setupProfile` (:93): `profile.validate()`; problems → `InvalidProfileException` (old profile kept).
-- `managePantry` (:106): `switch` on `ADD` / `UPDATE` / `REMOVE` → `Pantry`.
-- `createMealPlan` (:143): stores `currentPlan` and **clears the undo history**.
-- `editMealPlan` (:152): needs a plan; runs the agent's command through `CommandHistory`.
-- `substituteIngredient` (:178): checks the recipe contains the ingredient, then
+- `setupProfile` (:100): `profile.validate()`; problems → `InvalidProfileException` (old profile kept).
+- `managePantry` (:160): `switch` on `ADD` / `UPDATE` / `REMOVE` → `Pantry`.
+- `createMealPlan` (:197): stores `currentPlan` and **clears the undo history**.
+- `editMealPlan` (:206): needs a plan; runs the agent's command through `CommandHistory`.
+- `substituteIngredient` (:267): checks the recipe contains the ingredient, then
   `findSubstitute` + `applySubstitution`; remembers `lastSubstitution` for the UI message.
-- `setStrategy(name)` (:243): `"pantry..."` → `PantryFirstStrategy`, `"fast..."` → `FastestMealStrategy`.
+- `setStrategy(name)` (:332): `"pantry..."` → `PantryFirstStrategy`, `"fast..."` → `FastestMealStrategy`.
 
 ### 9.3 `agent/MealPlanningAgent.java` (the heart of the app)
-Constants: `MAX_CANDIDATES = 15` (:52), `DEFAULT_RECOMMENDATIONS = 3` (:53),
-`MAX_ATTEMPTS = 2` (:55) means first try + one revision. `PLAN_LINE` regex (:60) matches "Monday: r03".
+Constants: `MAX_CANDIDATES = 15` (:57), `DEFAULT_RECOMMENDATIONS = 3` (:58),
+`MAX_ATTEMPTS = 2` (:59) means first try + one revision. `PLAN_LINE` regex (:60) matches "Monday: r03".
 
-**Algorithm used by `recommend` (:106) and `createPlan` (:168):**
+**Algorithm used by `recommend` (:117) and `createPlan` (:182):**
 ```
 constraints = RequestConstraints.parse(request)      // extra rules from the text
 effective   = constraints.applyTo(profile)           // profile + those rules (copy)
@@ -523,14 +523,14 @@ repeat up to 2 times:
     if no violations → return result
 return valid part (recommend) or throw SmartPlateException (plan)
 ```
-- `editPlan` (:233) asks, validates (unknown day, invented or unchanged recipe, rule broken) and,
+- `editPlan` (:250) asks, validates (unknown day, invented or unchanged recipe, rule broken) and,
   like recommend and plan, **revises once** with the problem in `PREVIOUS_VIOLATIONS` before
   returning a command or an error (Stage 3 fix S4; SD05 originally had one attempt).
-- `shortlist` (:320), `askedForFirst` (:341, moves recipes using an ingredient named in the
-  request to the front, Stage 3 fix S3), `callAI` (:388, logs the answer), `lookup` (:404), `newPrompt` (:413),
-  `candidateLine` (:437, "id | name | min | tags | ingredients"), `parsePlan` (:446),
-  `parseIdList` (:455), `cleanId` (:466, removes `*`, backticks etc.), `findDay` (:470).
-- `log` (:487) appends to the **trace** the GUI shows (`getLastTrace` :99).
+- `shortlist` (:503), `askedForFirst` (:524, moves recipes using an ingredient named in the
+  request to the front, Stage 3 fix S3), `callAI` (:628, logs the answer), `lookup` (:645), `newPrompt` (:654),
+  `candidateLine` (:678, "id | name | min | tags | ingredients"), `parsePlan` (:687),
+  `parseIdList` (:696), `cleanId` (:707, removes `*`, backticks etc.), `findDay` (:719).
+- `log` (:741) appends to the **trace** the GUI shows (`getLastTrace` :110).
 
 **A prompt looks like this** (keys from `ai/PromptFormat.java`):
 ```
@@ -565,8 +565,8 @@ Regular expressions (:28–31), all applied to the lower-cased request:
 | `AVOID` | avoid/no/without/skip + **one word** | "avoid mushrooms" → mushrooms |
 | diets | any word from `UserProfile.SUPPORTED_DIETS` | "something vegan" → vegan |
 
-`NOT_INGREDIENTS` (:59) stops "no more than 20 min" from adding "more" as a dislike.
-`planDays` (:214) throws if not 5–7. `applyTo` (:251) returns a **copy** of the profile with the extra
+`NOT_INGREDIENTS` (:71) stops "no more than 20 min" from adding "more" as a dislike.
+`planDays` (:239) throws if not 5–7. `applyTo` (:281) returns a **copy** of the profile with the extra
 diets, dislikes and a stricter time limit, so the saved profile never changes.
 
 ### 9.6 `domain/DietRules.java` — matching ingredients to allergies and diets
@@ -574,12 +574,12 @@ diets, dislikes and a stricter time limit, so the saved profile never changes.
 - `matches(ingredient, term)` (:94):
   1. `singular(term)` (:152): "mushrooms" → "mushroom", "tomatoes" → "tomato", "berries" → "berry".
   2. Special case: "gluten" never matches a name containing "gluten-free".
-  3. If the term is a **category group** (`GROUP_CATEGORY` :36: nut, dairy, egg, meat, seafood) and the
+  3. If the term is a **category group** (`GROUP_CATEGORY` :48: nut, dairy, egg, meat, seafood) and the
      ingredient's category matches → true.
   4. If the term is a **name group** (`GROUP_NAMES` :25, e.g. gluten → pasta, flour, bread…, shellfish
      → shrimp, crab…), match any member as a whole word.
   5. Otherwise: category equals term, or the name contains the term **as a whole word**
-     (`containsWord` :154, so "nut" doesn't match "nutmeg" and "egg" doesn't match "eggplant";
+     (`containsWord` :167, so "nut" doesn't match "nutmeg" and "egg" doesn't match "eggplant";
      a plural "s"/"es" after the word is allowed).
 - `violatesDiet(ingredient, diet)` (:129): vegetarian = no meat/seafood category; pescatarian = no meat;
   vegan = no meat/seafood/dairy/egg/honey; gluten-free = `matches(…, "gluten")`; dairy-free = no dairy.
@@ -587,7 +587,7 @@ diets, dislikes and a stricter time limit, so the saved profile never changes.
 ### 9.7 `domain/UserProfile.java`
 - Constructor (:36) lower-cases and trims entries but **keeps duplicates**, so `validate` can report them.
 - `validate()` (:54): servings ≥ 1, time ≥ 1, each entry must match `[a-z][a-z \-']*`
-  (`checkEntries` :110), no duplicates, diets must be in `SUPPORTED_DIETS` (:24).
+  (`checkEntries` :118), no duplicates, diets must be in `SUPPORTED_DIETS` (:24).
 - `withRequestConstraints` (:100): copy with extra diets/dislikes and `min(time, requestTime)`.
 
 ### 9.8 `domain/Pantry.java`
@@ -627,7 +627,7 @@ Immutable. `builder(id, name)` (:46) is used by `SampleData` (`.time().servings(
 - `ServingScaler.scale(recipe, servings)` (:13): factor = new / old servings; every quantity × factor;
   errors for servings < 1 or bad quantities.
 - `SubstitutionService.findSubstitute` (:45): all predefined substitutions for that ingredient
-  (`getSubstitutionsFor` :31), the first whose substitute has **no** `DietRules.conflicts` with the
+  (`getSubstitutionsFor` :34), the first whose substitute has **no** `DietRules.conflicts` with the
   profile. `applySubstitution` (:63): quantity × factor, unit = substitution's unit or the original;
   `rewriteSteps` (:86) names the substitute in the steps (whole words, plurals kept, short names such as
   "chicken" for chicken breast when the full name is not in any step).
@@ -653,7 +653,7 @@ Constant keys (`TASK`, `REQUEST`, `CANDIDATES`, `RECIPES`, `DAY`, `RECIPE`…) a
 ## 10. The GUI, panel by panel
 
 The window: `MealPlannerGUI.start()` (:55) → `Theme.install()` → `buildContent()` (:72) creates the
-4 panels with the same facade and a `JTabbedPane`. The logo (`logo` :107) and the strategy selector +
+4 panels with the same facade and a `JTabbedPane`. The logo (`Icons.logo`, used at :108) and the strategy selector +
 AI model switcher (`statusArea` :122, `modelSwitcher` :168) live in the tab bar. While an AI request
 runs, `AssistantPanel.onBusyChange` tells the window to disable both boxes. Switching tabs calls `refresh()` / `load()` /
 `refreshPlan()`, because another tab may have changed the data.
@@ -713,11 +713,11 @@ runs, `AssistantPanel.onBusyChange` tells the window to disable both boxes. Swit
 
 ## 11. The CLI
 
-`presentation/MealPlannerCLI.java`: `runLoop` (:76) reads lines until `quit`; `handle` (:112) is one
+`presentation/MealPlannerCLI.java`: `runLoop` (:84) reads lines until `quit`; `handle` (:130) is one
 big `switch` on the first word. Commands are listed in `HELP` (:39): `profile`, `pantry`, `recipes`,
 `search`, `show`, `recommend`, `plan`, `showplan`, `edit`, `undo`, `scale`, `substitute`, `reset`,
-`nutrition`, `shopping`, `strategy`, `trace`. Parsing helpers: `profile` (:199, `key=value` pairs),
-`pantry` (:249, "pantry add olive oil 500 ml" → name = everything before the last 2 words).
+`nutrition`, `shopping`, `strategy`, `trace`. Parsing helpers: `profile` (:217, `key=value` pairs),
+`pantry` (:267, "pantry add olive oil 500 ml" → name = everything before the last 2 words).
 Errors print as `Error: <message>`; the loop never crashes on a `SmartPlateException`.
 
 ---
@@ -778,7 +778,7 @@ Order matters: the **first** one that fits the profile wins.
 
 ### 13.3 Add a dietary preference (e.g. "keto")
 1. `UserProfile.SUPPORTED_DIETS` (:24): add `"keto"`.
-2. `DietRules.violatesDiet` (:116): add `case "keto": return ...;`.
+2. `DietRules.violatesDiet` (:129): add `case "keto": return ...;`.
 3. The GUI checkbox and request parsing ("something keto") pick it up automatically.
 4. Add a test in `DietRulesTest`.
 
@@ -789,7 +789,7 @@ Order matters: the **first** one that fits the profile wins.
 ### 13.5 Add a recipe-selection strategy (e.g. "high protein")
 1. New class `strategy/HighProteinStrategy.java` implementing `RecipeSelectionStrategy` (copy
    `FastestMealStrategy`, sort by `-recipe.getNutritionPerServing().getProtein()`).
-2. `SmartRecipeFacade.setStrategy` (:243): add `else if (key.startsWith("protein")) strategy = new HighProteinStrategy();`.
+2. `SmartRecipeFacade.setStrategy` (:332): add `else if (key.startsWith("protein")) strategy = new HighProteinStrategy();`.
 3. GUI: add `"protein"` to the combo in `MealPlannerGUI.statusArea` (:122). CLI help text in `MealPlannerCLI.HELP` (:39).
 4. Add to `StrategyTest`. Update the class diagram.
 
@@ -809,14 +809,14 @@ Order matters: the **first** one that fits the profile wins.
 
 ### 13.8 Change what the AI is told
 - Global rules: `AIAdapter.SYSTEM_PROMPT` (`ai/AIAdapter.java:26`). `OllamaAdapter` and `GeminiAdapter` send the same text.
-- Per-request content: `MealPlanningAgent.newPrompt` (:337) and the `RESPONSE_FORMAT` text in
+- Per-request content: `MealPlanningAgent.newPrompt` (:654) and the `RESPONSE_FORMAT` text in
   `recommend` / `createPlan` / `editPlan`. If you change the format, update the parsers
   (`parsePlan`, `parseIdList`) **and** `MockAIModel` so offline mode still works.
 
 ### 13.9 Use another AI provider
 Write a new class implementing `AIModel` (copy `GeminiAdapter`, the simplest HTTP one), then: add its name
-to `AIModelFactory.PROVIDERS`, a `case` in `forProvider` (:69), its key check in `missingSetting` (:94), an
-`instanceof` in `providerOf` (:106), a label in `MealPlannerGUI.PROVIDER_LABELS`, the key in `.env.example`,
+to `AIModelFactory.PROVIDERS`, a `case` in `forProvider` (:72), its key check in `missingSetting` (:104), an
+`instanceof` in `providerOf` (:116), a label in `MealPlannerGUI.PROVIDER_LABELS`, the key in `.env.example`,
 and tests. The agent doesn't change. That's the point of the Adapter pattern; `OllamaAdapter` and
 `GeminiAdapter` were added exactly this way.
 
@@ -840,9 +840,9 @@ New `JPanel` class in `presentation/gui/` that takes the facade in its construct
 ### 14.2 Where to look, by symptom
 | Symptom | Look in |
 |---|---|
-| Wrong recipe allowed / blocked for an allergy or diet | `DietRules.matches` (:82), ingredient categories in `SampleData` |
+| Wrong recipe allowed / blocked for an allergy or diet | `DietRules.matches` (:94), ingredient categories in `SampleData` |
 | "avoid X" / "under N minutes" in a request ignored | `RequestConstraints` patterns and word lists (:29–:45) |
-| Plan has wrong number of days | `RequestConstraints.planDays` (:173), `Days.firstDays` |
+| Plan has wrong number of days | `RequestConstraints.planDays` (:239), `Days.firstDays` |
 | AI answer rejected unexpectedly | trace → `MealPlanningAgent.parsePlan` / `parseIdList`; `PromptFormat.field` |
 | Odd shopping quantities | `PlannedMeal.getIngredients` (scaling), `ShoppingList.consolidate`, `ShoppingListService.generate` |
 | Pantry merge problems | `Pantry.addItem` (:20), `Units.convert` |
@@ -850,10 +850,10 @@ New `JPanel` class in `presentation/gui/` that takes the facade in its construct
 | Button stays disabled / table not updated | the panel's `updateButtons` / `refreshPlan` / `render` (no auto re-render!) |
 | Window looks unstyled | `Theme.install()` not called, or fonts missing from `resources/fonts` |
 | Real AI errors (503 / "No API key") | env var `ANTHROPIC_API_KEY`, `AIAdapter.generate` (:42) error mapping |
-| Wrong AI used / "Unknown SMARTPLATE_AI_PROVIDER" | the setting's spelling (`.env` or environment); `AIModelFactory.create` (:55). The model in use is shown in the GUI's AI model box and the CLI's first line |
-| AI model box turns red / "needs an API key" | the key is missing from `.env` (see `.env.example`); `AIModelFactory.missingSetting` (:94) |
-| Gemini errors ("rejected the API key", "does not know the model", "rate limited") | `GEMINI_API_KEY` / `GEMINI_MODEL` in `.env`; `GeminiAdapter.extractText` (:107) |
-| "Could not reach Ollama" / "ollama pull" / timeout | `ollama serve` running? model pulled? `OLLAMA_URL`; `OllamaAdapter.generate` (:73) |
+| Wrong AI used / "Unknown SMARTPLATE_AI_PROVIDER" | the setting's spelling (`.env` or environment); `AIModelFactory.create` (:58). The model in use is shown in the GUI's AI model box and the CLI's first line |
+| AI model box turns red / "needs an API key" | the key is missing from `.env` (see `.env.example`); `AIModelFactory.missingSetting` (:104) |
+| Gemini errors ("rejected the API key", "does not know the model", "rate limited") | `GEMINI_API_KEY` / `GEMINI_MODEL` in `.env`; `GeminiAdapter.extractText` (:112) |
+| "Could not reach Ollama" / "ollama pull" / timeout | `ollama serve` running? model pulled? `OLLAMA_URL`; `OllamaAdapter.generate` (:78) |
 | Local model keeps failing validation | small models are weaker: try a bigger one (`OLLAMA_MODEL`), check `trace` in the CLI |
 
 ### 14.3 Known issues and limitations (good first fixes)
@@ -864,10 +864,10 @@ New `JPanel` class in `presentation/gui/` that takes the facade in its construct
 |---|---|---|
 | Shopping list showed "13.5 pcs garlic" | counted items are rounded up to whole numbers, with a note | `ShoppingList.roundUpQuantities` (:60), called from `ShoppingListService.generate` (commit `6bfd56c`) |
 | "sun-dried" in an edit request was read as Sunday | hyphenated words stay whole; only full day names count inside them | `Days.findIn` (:38), used by the agent and the mock (`f70e701`) |
-| "avoid red onion" only avoided "red"; "skip the mushrooms" avoided nothing | the whole phrase is read, lists are split on and/or | `RequestConstraints.avoidedItems` (:116) (`86b5b1e`) |
-| Disliking "milk" also blocked coconut milk, oat milk, peanut butter | a dislike of a dairy word ignores non-dairy ingredients named after it; allergies stay strict | `DietRules.matchesDislike` (:106) (`db82527`) |
-| The AI model could change in the middle of a request | each request keeps the model it started with; the model and strategy boxes are disabled while it runs | `MealPlanningAgent` (:104), `AssistantPanel.onBusyChange` (:441) (`9deb476`) |
-| "jalapeño" was a malformed entry | any letters are accepted; accents are ignored when matching | `UserProfile.checkEntries` (:110), `DietRules.withoutAccents` (:50) (`82148d6`) |
+| "avoid red onion" only avoided "red"; "skip the mushrooms" avoided nothing | the whole phrase is read, lists are split on and/or | `RequestConstraints.avoidedItems` (:182) (`86b5b1e`) |
+| Disliking "milk" also blocked coconut milk, oat milk, peanut butter | a dislike of a dairy word ignores non-dairy ingredients named after it; allergies stay strict | `DietRules.matchesDislike` (:119) (`db82527`) |
+| The AI model could change in the middle of a request | each request keeps the model it started with; the model and strategy boxes are disabled while it runs | `MealPlanningAgent.recommend` (:119), `AssistantPanel.onBusyChange` (:441) (`9deb476`) |
+| "jalapeño" was a malformed entry | any letters are accepted; accents are ignored when matching | `UserProfile.checkEntries` (:118), `DietRules.withoutAccents` (:62) (`82148d6`) |
 | — | edge tests: exactly 5/7 days, 4/8 rejected, smallest profile values, scaling to 1 serving | tests (`94a8a8a`) |
 | A second `undo` in the CLI printed "Undone." before "Nothing to undo." | undo first, then print | `MealPlannerCLI` undo case (`f8fe10f`) |
 | "dinner for 9.5 days" was read as 5 days; decimal time limits and servings were ignored | decimals are read: days round to the nearest day (a half toward 5–7), counts and servings to nearest, time limits down | `RequestConstraints.roundTowardRange`, `number` (`c022ae4`) |
@@ -876,7 +876,7 @@ New `JPanel` class in `presentation/gui/` that takes the facade in its construct
 1. **The mock AI is simple.** "Swap Tuesday for something with spinach" may pick a recipe without
    spinach, because the mock only re-ranks the 15 shortlisted candidates. Its own avoid filter is a
    plain word match, so with the mock a dislike of "milk" still skips coconut-milk recipes (the
-   validator allows them). Real models do better. *Fix idea:* in `MockAIModel.rank` (:163) prefer
+   validator allows them). Real models do better. *Fix idea:* in `MockAIModel.rank` (:171) prefer
    candidates whose text contains request words.
 2. **Plans always start on Monday** (`Days.firstDays` :61).
 3. **Nothing is saved.** The profile, pantry, plan and working copies are lost when the app closes, and

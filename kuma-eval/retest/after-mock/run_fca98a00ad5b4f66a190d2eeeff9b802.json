@@ -1,6 +1,6 @@
 {
   "case": "case_b9dbd2352a65478fba4e9f3931a05d95",
-  "jar": "/home/user/EECS-3311-AI-Smart-Recipe-and-Meal-Planning-Agent/target/smartplate-1.0.0.jar",
+  "jar": "target/smartplate-1.0.0.jar",
   "steps": [
     {
       "input": "Stage a meal plan for 5 dinners starting Monday. I am vegetarian and allergic to peanuts, and nothing should take over 30 minutes. Use the built-in recipe collection and pantry. Do not publish yet.",
