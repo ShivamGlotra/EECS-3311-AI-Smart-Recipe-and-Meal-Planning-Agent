@@ -19,3 +19,6 @@ target/
 .kuma/
 __pycache__/
 .venv/
+
+# KUMA evaluation without Docker: the copied jar (results are kept)
+kuma-eval/workspace/

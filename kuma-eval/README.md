@@ -29,6 +29,24 @@ tool step: `remember_preferences`, `select_feature`, `parse_request`, `retrieve_
 allowlist are used, so nothing is dropped. Steps without an LLM call (undo, shopping list,
 nutrition) correctly have no model span.
 
+## Without Docker
+
+The Stage 3 instructions run `evaluate.py` inside the course's Docker image. If Docker is not
+available, [`run_evaluation.py`](run_evaluation.py) runs the same steps on the machine itself: the
+same SDK (`kuma-defuzex[otlp]==0.3.10`), the same session protocol (`java_session.py` with the jar
+and folder as parameters), the same Case, report and `.kuma/` files. Only the paths differ:
+`kuma-eval/workspace/` instead of `/workspace` and `kuma-eval/results/` instead of `/results`. The
+agent runs from the project folder, so it uses the model in `.env`.
+
+```bash
+pip install "kuma-defuzex[otlp]==0.3.10"
+mvn package
+python kuma-eval/run_evaluation.py --local-check          # no key, no credits: a 2-turn Case
+export KUMA_API_KEY="$(grep '^KUMA_API_KEY=' .env | cut -d= -f2- | tr -d '"')"
+python kuma-eval/run_evaluation.py --runs 1               # one official Case first
+python kuma-eval/run_evaluation.py --runs 9               # then the rest
+```
+
 ## Steps
 
 1. **Build and copy** into the course folder:
