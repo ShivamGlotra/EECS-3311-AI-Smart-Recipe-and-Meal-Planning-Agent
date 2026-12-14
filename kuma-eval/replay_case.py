@@ -23,6 +23,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 
+
+def case_inputs(case: dict) -> list:
+    """The input texts of a Case: official Cases list steps[].prompt, local ones inputs[].payload."""
+    if case.get("steps"):
+        return [s.get("prompt", "") for s in case["steps"]]
+    return [i.get("payload", "") for i in case.get("inputs", [])]
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("case", type=Path, help="a run_<id>-case.json file")
@@ -34,7 +41,7 @@ def main() -> int:
 
     artifact = json.loads(args.case.read_text(encoding="utf-8"))
     case = artifact.get("case", artifact)
-    inputs = [i["payload"] for i in case["inputs"]]
+    inputs = case_inputs(case)
     env = dict(os.environ)
     if args.provider:
         env["SMARTPLATE_AI_PROVIDER"] = args.provider

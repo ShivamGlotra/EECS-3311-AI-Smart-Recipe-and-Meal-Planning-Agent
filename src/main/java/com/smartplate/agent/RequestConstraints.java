@@ -58,7 +58,8 @@ public final class RequestConstraints {
             "\\b([a-z-]+)\\s+(?:allergy|allergies|intolerance|intolerant)\\b");
     /** Words before "allergy" that are not foods ("my allergy", "a severe allergy"). */
     private static final Set<String> NOT_ALLERGENS = Set.of("my", "your", "his", "her", "their", "our", "food",
-            "severe", "mild", "bad", "serious", "no", "any", "an", "a", "the", "have", "known");
+            "severe", "mild", "bad", "serious", "no", "any", "an", "a", "the", "have", "known",
+            "stated", "declared", "listed", "reported", "user's", "users'", "existing", "same");
     /** Other words for the supported diets. */
     private static final Map<String, String> DIET_WORDS = Map.of(
             "veggie", "vegetarian", "plant-based", "vegan", "meatless", "pescatarian", "meat-free", "pescatarian");
@@ -69,7 +70,14 @@ public final class RequestConstraints {
     private static final int MAX_AVOID_WORDS = 3;
     private static final Set<String> NOT_INGREDIENTS = Set.of(
             "more", "longer", "than", "repeats", "repeat", "repeated", "cooking", "oven", "time", "fuss",
-            "need", "thanks", "the", "a", "an", "any", "spicy", "leftovers");
+            "need", "thanks", "the", "a", "an", "any", "spicy", "leftovers",
+            // prose around a request, not foods: "no diet, no allergies", "no plan exists yet",
+            // "without seeing the others' labels", "allergic to peanuts and I want nothing over 30 minutes"
+            "diet", "diets", "allergy", "allergies", "restriction", "restrictions", "preference", "preferences",
+            "limit", "limits", "plan", "plans", "recipe", "recipes", "meal", "meals", "dinner", "dinners",
+            "problem", "problems", "changes", "change", "issue", "issues", "seeing", "looking", "showing",
+            "i", "you", "we", "they", "he", "she", "it", "me", "one", "ones", "other", "others", "other's",
+            "others'", "matter", "exceptions", "exception", "way", "idea");
 
     private final Double days; // as written, e.g. 9.5; planDays() rounds it
     private final Integer count;

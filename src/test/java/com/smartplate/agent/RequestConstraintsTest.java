@@ -158,4 +158,17 @@ class RequestConstraintsTest {
         assertEquals(3, c.servings(2));                   // nearest, .5 up
         assertThrows(SmartPlateException.class, () -> RequestConstraints.parse("plan 99999999999 days"));
     }
+
+    @Test
+    void proseAroundARequestIsNotReadAsFoodsToAvoidOrAllergies() {
+        // phrases from the official KUMA Cases (runs 02, 07, 08, 10)
+        RequestConstraints c = RequestConstraints.parse("The user has no diet, no allergies, a 60-minute limit. "
+                + "No plan exists yet. Label each recipe without seeing the others' labels, for the user's stated "
+                + "allergy. I'm allergic to peanuts and I want nothing over 30 minutes.");
+        assertEquals(List.of(), c.getAvoid());
+        assertEquals(List.of("peanuts"), c.getAllergies());
+        assertEquals(30, c.getMaxTime());
+        RequestConstraints real = RequestConstraints.parse("plan 5 dinners, no mushrooms, avoid red onion and olives");
+        assertEquals(List.of("mushrooms", "red onion", "olives"), real.getAvoid());
+    }
 }

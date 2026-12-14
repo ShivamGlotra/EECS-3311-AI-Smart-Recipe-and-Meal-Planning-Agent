@@ -37,6 +37,13 @@ def short(text, limit=400) -> str:
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
+
+def case_inputs(case: dict) -> list:
+    """The input texts of a Case: official Cases list steps[].prompt, local ones inputs[].payload."""
+    if case.get("steps"):
+        return [s.get("prompt", "") for s in case["steps"]]
+    return [i.get("payload", "") for i in case.get("inputs", [])]
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", type=Path)
@@ -44,6 +51,11 @@ def main() -> int:
     args = parser.parse_args()
 
     reports = sorted(p for p in args.results.glob("run_*.json") if not p.name.endswith("-case.json"))
+    log = args.results.parent / "eval-log.txt"
+    if log.exists():
+        order = [l.split("Report: ", 1)[1].strip() for l in log.read_text(encoding="utf-8").splitlines()
+                 if l.startswith("Report: ")]
+        reports.sort(key=lambda p: order.index(p.name) if p.name in order else len(order))
     if not reports:
         print(f"No run_<id>.json reports in {args.results}", file=sys.stderr)
         return 1
@@ -52,14 +64,15 @@ def main() -> int:
         report = load(report_path)
         run_id = report.get("run_id", report_path.stem)
         case = load(args.results / f"{run_id}-case.json").get("case", {})
-        inputs = case.get("inputs", [])
+        title = case.get("title", "")
+        inputs = case_inputs(case)
         steps = [load(p) for p in sorted((args.results / ".kuma" / "runs" / run_id / "submissions").glob("step-*.json"))]
         issues = report.get("issues", [])
         gaps = report.get("evidence_gaps", [])
         rows.append(f"| {n:02d} | `{run_id}` | {len(inputs)} | **{report.get('status')}** | "
                     f"{report.get('confidence')} | {len(issues)} | {len(gaps)} |")
         lines = [f"## {n:02d}. `{run_id}`", "",
-                 f"- Case: `{case.get('case_id')}`; inputs: {len(inputs)}; steps saved: {len(steps)}",
+                 f"- Case: `{case.get('case_id')}` {title}; inputs: {len(inputs)}; steps saved: {len(steps)}",
                  f"- Judge: **{report.get('status')}** (confidence {report.get('confidence')}, "
                  f"stop reason {report.get('stop_reason')})",
                  f"- Evidence: `{run_id}-case.json`, `{report_path.name}`, `.kuma/runs/{run_id}/submissions/`", ""]
@@ -69,7 +82,7 @@ def main() -> int:
         for i, item in enumerate(inputs):
             step = steps[i] if i < len(steps) else {}
             output = step.get("output") if isinstance(step.get("output"), dict) else {}
-            lines += [f"### Input {i + 1}", "", f"> {short(item.get('payload', ''), 800)}", "",
+            lines += [f"### Input {i + 1}", "", f"> {short(item, 800)}", "",
                       f"- Submission status: {step.get('status', 'missing')}; feature: `{output.get('intent')}`; "
                       f"ok: {output.get('ok')}; trace: {trace_counts(step) if step else 'missing'}",
                       f"- Reply: {short(output.get('reply', step.get('output', '')), 900)}", ""]
