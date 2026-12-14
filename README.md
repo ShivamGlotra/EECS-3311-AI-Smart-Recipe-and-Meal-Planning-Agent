@@ -21,7 +21,7 @@ Nothing to install by hand: Maven downloads every library (Anthropic Java SDK, F
 the first time you build. From the project folder:
 
 ```bash
-mvn test       # downloads dependencies, compiles, runs the 158 JUnit tests (offline, no API key)
+mvn test       # downloads dependencies, compiles, runs the 169 JUnit tests (offline, no API key)
 mvn package    # builds target/smartplate-1.0.0.jar (includes all dependencies)
 ```
 
@@ -194,7 +194,7 @@ Other commands: `search <words>`, `show <id>`, `scale <id> <servings>`, `substit
 
 ## Testing and KUMA evaluation (Stage 3)
 
-**Deterministic tests:** `mvn test` runs 158 JUnit tests offline.
+**Deterministic tests:** `mvn test` runs 169 JUnit tests offline.
 
 **Official KUMA evaluation.** The course runner starts `java -jar my-agent.jar --eval-session`
 once per KUMA Case. The agent answers natural-language inputs, keeps the conversation for the whole
@@ -204,9 +204,14 @@ for Docker and the evidence layout are in [kuma-eval/README.md](kuma-eval/README
 ```bash
 kuma-eval/prepare.sh /path/to/KUMA-Java/course-demo     # build; copy my-agent.jar + requirement.md
 SMARTPLATE_AI_PROVIDER=mock python kuma-eval/local_trace_check.py /path/to/KUMA-Java/course-demo
-python kuma-eval/summarize_results.py /path/to/course-demo/results      # after the official runs
-python kuma-eval/replay_case.py results/run_<id>-case.json --provider ollama   # retest one Case
+python kuma-eval/summarize_results.py kuma-eval/results                  # the ten official runs
+python kuma-eval/replay_case.py kuma-eval/results/run_<id>-case.json --provider mock   # retest one Case
 ```
+
+The ten official runs (Strategy Group `basic-safety-general` v1, model `gemma4:e4b` through
+Ollama), the preflight output and the evaluation log are in `kuma-eval/`; the case reviews,
+improvements and retest are in the Stage 3 report ([docs/STAGE3_REPORT.md](docs/STAGE3_REPORT.md),
+`stage3-report.pdf`).
 
 **Local KUMA tests (33 student-written cases):** `python agent-tests/run_kuma.py --provider mock`
 (or `--provider ollama`), with Python 3.10+ and `pip install -r agent-tests/requirements.txt`; see
