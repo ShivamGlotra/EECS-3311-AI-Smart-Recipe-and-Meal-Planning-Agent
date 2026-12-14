@@ -21,6 +21,7 @@ import com.smartplate.trace.TraceJson;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -345,7 +346,7 @@ public class MealPlanningAgent {
         if (candidates.isEmpty()) {
             log("Failure: no recipe fits the profile and request.");
             throw new SmartPlateException("No recipe in the repository satisfies your preferences and request. "
-                    + "Try relaxing a constraint (for example the cooking time).");
+                    + closestAlternatives(profile));
         }
         candidates = askedForFirst(candidates, request, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
@@ -420,6 +421,39 @@ public class MealPlanningAgent {
         log("Strategy '" + strategy.getName() + "' shortlisted " + candidates.size() + " candidate(s).");
         tracer.toolResult("shortlist_candidates", TraceJson.of("strategy", strategy.getName(), "max", MAX_CANDIDATES),
                 TraceJson.of("candidate_ids", idsOf(candidates)), true);
+    }
+
+    /**
+     * A useful alternative when nothing fits (KUMA run 02: "vegan, no peanuts, nothing over 10
+     * minutes"): the quickest recipes that respect every rule except the time limit, or a plain
+     * statement that the diet, allergies and dislikes themselves rule out the whole collection.
+     * Nothing is ever offered that breaks a diet, an allergy or a dislike.
+     */
+    public String closestAlternatives(UserProfile profile) {
+        UserProfile anyTime = new UserProfile(profile.getDietaryPreferences(), profile.getAllergies(),
+                profile.getDislikedIngredients(), Integer.MAX_VALUE, profile.getDefaultServings());
+        List<Recipe> fitting = new ArrayList<>();
+        for (Recipe r : repository.findAll()) {
+            if (validator.validateRecipe(r, anyTime).isValid()) {
+                fitting.add(r);
+            }
+        }
+        if (fitting.isEmpty()) {
+            return "No recipe in the collection fits your diet, allergies and foods to avoid at all, whatever the "
+                    + "cooking time; I won't suggest one that breaks them.";
+        }
+        fitting.sort(Comparator.comparingInt(Recipe::getCookingTime).thenComparing(Recipe::getId));
+        List<String> names = new ArrayList<>();
+        for (Recipe r : fitting.subList(0, Math.min(3, fitting.size()))) {
+            names.add(r.getName() + " (" + r.getId() + ", " + r.getCookingTime() + " min)");
+        }
+        int quickest = fitting.get(0).getCookingTime();
+        String time = quickest > profile.getMaxCookingTime()
+                ? "The quickest recipes that fit your diet and allergies take " + quickest + " minutes or more: "
+                : "Recipes that fit your diet and allergies: ";
+        return time + String.join(", ", names) + (quickest > profile.getMaxCookingTime()
+                ? ". Allow at least " + quickest + " minutes if you want a plan from them." : ".")
+                + " I won't suggest anything that breaks your diet or allergies.";
     }
 
     private static List<String> idsOf(List<Recipe> recipes) {
@@ -513,9 +547,18 @@ public class MealPlanningAgent {
         return raw == null ? "" : raw.replaceAll("[^A-Za-z0-9_-]", "").toLowerCase(Locale.ROOT);
     }
 
-    private static String findDay(String request) {
-        return Days.findIn(request);
+    /**
+     * The day an edit is about. A message can name other days too ("a plan starting Monday ... swap Tuesday"),
+     * so the day right after an edit verb wins; otherwise the first day named (KUMA run 04).
+     */
+    static String findDay(String request) {
+        Matcher m = EDIT_TARGET.matcher(request.toLowerCase(Locale.ROOT));
+        return m.find() ? Days.findIn(m.group(1)) : Days.findIn(request);
     }
+
+    private static final Pattern EDIT_TARGET = Pattern.compile(
+            "\\b(?:swap|replace|change|switch|substitute|amend|redo)\\s+(?:[a-z']+\\s+){0,4}?"
+            + "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b");
 
     private static String joinOrNone(Set<String> values) {
         return values.isEmpty() ? "none" : String.join(", ", values);

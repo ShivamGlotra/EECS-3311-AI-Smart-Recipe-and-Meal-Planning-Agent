@@ -109,11 +109,12 @@ public class SmartRecipeFacade {
     }
 
     /**
-     * Conversation memory for the natural-language session: diets, allergies and foods to avoid
-     * stated in a message ("I'm vegetarian and allergic to peanuts", "no mushrooms") are added to
-     * the profile, so later messages in the same conversation respect them too. The time limit and
-     * servings are not remembered; they belong to the request they appear in. Returns what was
-     * added, e.g. ["diet: vegan", "allergy: shellfish"]; an empty list if nothing new was stated.
+     * Conversation memory for the natural-language session: diets, allergies, foods to avoid, a
+     * time limit and servings stated in a message ("I'm vegetarian and allergic to peanuts, nothing
+     * over 30 minutes") go into the profile, so later messages in the same conversation respect
+     * them too (an edit after "nothing over 30 minutes" stays within 30 minutes). A new time limit or
+     * servings count replaces the old one. Returns what changed, e.g. ["diet: vegan", "max time: 30
+     * min"]; an empty list if nothing new was stated.
      */
     public List<String> rememberPreferences(String message) {
         RequestConstraints stated = RequestConstraints.parse(message);
@@ -136,8 +137,17 @@ public class SmartRecipeFacade {
                 added.add("avoid: " + food);
             }
         }
-        UserProfile updated = new UserProfile(diets, allergies, dislikes, profile.getMaxCookingTime(),
-                profile.getDefaultServings());
+        int maxTime = profile.getMaxCookingTime();
+        if (stated.getMaxTime() != null && stated.getMaxTime() != maxTime) {
+            maxTime = stated.getMaxTime();
+            added.add("max time: " + maxTime + " min");
+        }
+        int servings = profile.getDefaultServings();
+        if (stated.getServings() != null && stated.getServings() != servings) {
+            servings = stated.getServings();
+            added.add("servings: " + servings);
+        }
+        UserProfile updated = new UserProfile(diets, allergies, dislikes, maxTime, servings);
         if (added.isEmpty() || !updated.validate().isEmpty()) {
             return List.of();
         }
@@ -341,6 +351,11 @@ public class SmartRecipeFacade {
     /** The tracer in use; AgentTracer.NONE outside the evaluation session. */
     public AgentTracer getTracer() {
         return tracer;
+    }
+
+    /** The closest valid options for the current profile, when a request cannot be met (see the agent). */
+    public String closestAlternatives() {
+        return agent.closestAlternatives(profile);
     }
 
     /** What the agent did during the last AI request (for "explain" / transparency). */

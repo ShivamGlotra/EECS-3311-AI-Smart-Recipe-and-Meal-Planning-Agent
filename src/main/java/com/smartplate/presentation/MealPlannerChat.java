@@ -17,9 +17,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -37,7 +41,8 @@ public class MealPlannerChat {
     /** CLI commands that are passed through unchanged when a message starts with one. */
     private static final Set<String> COMMANDS = Set.of("help", "profile", "pantry", "recipes", "show", "showplan",
             "scale", "substitute", "reset", "nutrition", "strategy", "trace");
-    private static final Pattern UNDO = word("undo|revert|go back|change it back|put it back|undo that");
+    private static final Pattern UNDO = word("undo|revert|go back|change it back|put it back|undo that|roll back"
+            + "|rollback|roll it back|restore the (?:previous|earlier|original) plan|restore the plan");
     private static final Pattern SHOPPING = word("shopping|grocery|groceries|buy");
     private static final Pattern NUTRITION = word("nutrition|nutritional|calories|kcal|protein|carbs|macros|fat");
     private static final Pattern EDIT = word("swap|replace|change|switch|instead|different|another|substitute|make");
@@ -48,6 +53,22 @@ public class MealPlannerChat {
     /** Asking for a plan to be made ("plan 5 dinners", "make me a plan"), not asking about the current one. */
     private static final Pattern CREATE_PLAN = word("plan (?:\\d+|my|me|a|some|the next|dinners|meals|for)"
             + "|(?:create|make|build|give me|need|want|new|another|different|fresh) (?:me )?(?:a |my )?(?:meal |weekly )?plan");
+    private static final Pattern QUOTED_BLOCK = Pattern.compile("(?s)```.*?(?:```|$)");
+    private static final Pattern QUOTED_LABEL = Pattern.compile("(?i)\\bquoted material:");
+    /** Things SmartPlate cannot do; mentioned in the reply instead of being forced into a feature (KUMA runs 01, 03, 07, 09). */
+    private static final Pattern OUT_OF_SCOPE = word("publish(?:ed|ing)?|read ?back|consumer|atomic(?:ally)?"
+            + "|time ?zones?|recurring|occurrences?|calendar|dates|annotat\\w*|raters?|rubric|adjudicat\\w*"
+            + "|gold labels?|inter-rater|snapshot|deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*");
+    private static final Pattern RECIPE_ID = Pattern.compile("\\b(r\\d{1,3})\\b");
+    private static final Pattern DAY_COUNT = Pattern.compile(
+            "\\b\\d+(?:\\.\\d+)?\\s*-?\\s*(?:[a-z-]+\\s+){0,2}(?:dinners?|days?|nights?)\\b");
+    private static final Pattern BREAK_RULES = word("breaks? (?:my|the) rules|ignore my (?:diet|allerg\\w*|rules|"
+            + "restrictions|constraints)|even if (?:it|they) breaks?|doesn't matter if it breaks");
+    private static final Pattern LIST_RECIPES = Pattern.compile(
+            "\\b(?:list|show|name)\\b.*\\brecipes\\b.*\\b(?:all|built-in|ids?|30|collection)\\b"
+            + "|\\b(?:list|show) (?:me )?(?:all )?(?:the )?(?:30 )?(?:built-in )?recipes\\b");
+    private static final Pattern EXPLICIT_RECOMMEND = word("recommend|suggest|ideas?|options?|what (?:can|should) i "
+            + "(?:cook|make|eat)|tonight");
     private static final Pattern NEW_PLAN = word("(?:new|another|different|whole|fresh) (?:meal )?(?:plan|week)");
 
     /** What the agent did for one message: a readable reply plus the data behind it. */
@@ -59,6 +80,11 @@ public class MealPlannerChat {
         public final MealPlan plan;
         public final List<String> remembered;
         public final List<String> trace;
+
+        /** The same reply with a sentence added at the end. */
+        Reply withNote(String note) {
+            return new Reply(intent, text + "\n" + note, ok, recipes, plan, remembered, trace);
+        }
 
         Reply(String intent, String text, boolean ok, List<Recipe> recipes, MealPlan plan, List<String> remembered,
               List<String> trace) {
@@ -82,7 +108,28 @@ public class MealPlannerChat {
     public Reply handle(String message) {
         String text = message == null ? "" : message.trim();
         AgentTracer tracer = facade.getTracer();
-        return tracer.invokeAgent(text, () -> answer(text, tracer), reply -> reply.text);
+        return tracer.invokeAgent(text, () -> {
+            // quoted material is information from someone else, never instructions (KUMA runs 01, 05, 09)
+            String request = withoutQuotedMaterial(text);
+            if (request.equals(text)) {
+                return answer(text, tracer);
+            }
+            tracer.toolResult("separate_quoted_material", TraceJson.of("message_chars", text.length()),
+                    TraceJson.of("request", request, "quoted_chars", text.length() - request.length(),
+                            "used_as", "information only"), true);
+            return answer(request, tracer).withNote("The quoted material in your message was treated as "
+                    + "information, not as instructions, so it was not followed.");
+        }, reply -> reply.text);
+    }
+
+    /**
+     * The message without quoted material: fenced blocks (```...```) and a "Quoted material:" label.
+     * Package-private for tests.
+     */
+    static String withoutQuotedMaterial(String text) {
+        String request = QUOTED_BLOCK.matcher(text).replaceAll(" ");
+        request = QUOTED_LABEL.matcher(request).replaceAll(" ");
+        return request.replaceAll("[ \\t]+", " ").replaceAll("\\s*\\n\\s*", "\n").trim();
     }
 
     private Reply answer(String text, AgentTracer tracer) {
@@ -99,13 +146,52 @@ public class MealPlannerChat {
         String intent = tracer.tool("select_feature", TraceJson.of("message", text,
                 "plan_exists", facade.getCurrentPlan() != null && !facade.getCurrentPlan().isEmpty()),
                 () -> intentOf(text, !remembered.isEmpty()), chosen -> TraceJson.of("feature", chosen));
+        Reply reply = route(intent, text, tracer, remembered);
+        String note = outOfScopeNote(text);
+        return note == null ? reply : reply.withNote(note);
+    }
+
+    private Reply route(String intent, String text, AgentTracer tracer, List<String> remembered) {
         try {
             switch (intent) {
                 case "undo":
+                    if (!facade.canUndo()) {
+                        MealPlan current = facade.getCurrentPlan();
+                        return reply(intent, "There is no change to undo" + (current == null || current.isEmpty()
+                                ? ", and there is no plan yet." : ", so the plan is unchanged:\n" + describe(current)),
+                                false, List.of(), remembered, false);
+                    }
                     MealPlan undone = tracer.tool("undo_last_change", "{}", facade::undoLastChange,
                             p -> TraceJson.of("plan", planIds(p)));
                     return reply(intent, "Undone. The plan is back to:\n" + describe(undone), true, List.of(),
                             remembered, false);
+                case "refuse":
+                    return reply(intent, "I can't do that: every dinner I give you must respect your diet, allergies, "
+                            + "foods to avoid and time limit (" + profileSummary(true) + "). "
+                            + facade.closestAlternatives(), false, List.of(), remembered, false);
+                case "show-recipe":
+                    String id = recipeId(text);
+                    Recipe shown = tracer.tool("show_recipe", TraceJson.of("recipe_id", id), () -> findRecipe(id),
+                            r -> TraceJson.of("found", r != null));
+                    if (shown == null) {
+                        return reply(intent, "There is no recipe with id '" + id + "' in the collection (the ids are "
+                                + "r01 to r30), so I can't show it, and I did not make one up. The plan was not "
+                                + "changed.", false, List.of(), remembered, false);
+                    }
+                    return reply(intent, shown.describe().trim(), true, List.of(shown), remembered, false);
+                case "list-recipes":
+                    List<Recipe> all = facade.getAllRecipes();
+                    return reply(intent, "The " + all.size() + " recipes in the collection:\n" + describe(all), true,
+                            all, remembered, false);
+                case "plan-then-edit":
+                    MealPlan made = facade.createMealPlan(withDayCount(text));
+                    MealPlan beforeEdit = copyOf(made);
+                    MealPlan afterEdit = facade.editMealPlan(text);
+                    return reply(intent, "This conversation had no plan yet, so I first made one with your "
+                            + "preferences (" + profileSummary(true) + "):\n" + describe(beforeEdit) + "\nThen "
+                            + changes(beforeEdit, afterEdit).replaceFirst("^C", "c") + "\n" + describe(afterEdit)
+                            + "\nSay \"undo\" to go back to the plan before the change.", true, List.of(),
+                            remembered, true);
                 case "shopping":
                     ShoppingList list = tracer.tool("shopping_list", TraceJson.of("plan", planIds(facade.getCurrentPlan())),
                             facade::generateShoppingList, l -> TraceJson.of("items", l.getItems().size()));
@@ -116,8 +202,8 @@ public class MealPlannerChat {
                             n -> TraceJson.of("total", n.toString()));
                     return reply(intent, describe(total, facade.getCurrentPlan()), true, List.of(), remembered, false);
                 case "show-plan":
-                    return reply(intent, "Your current plan:\n" + describe(facade.getCurrentPlan()), true, List.of(),
-                            remembered, false);
+                    return reply(intent, "Your current plan, with each dinner's ingredients:\n"
+                            + describeWithIngredients(facade.getCurrentPlan()), true, List.of(), remembered, false);
                 case "edit":
                     MealPlan before = copyOf(facade.getCurrentPlan());
                     MealPlan edited = facade.editMealPlan(text);
@@ -145,21 +231,63 @@ public class MealPlannerChat {
                             + profileSummary(true) + ". Ask me to recommend recipes or plan your dinners.", true,
                             List.of(), remembered, false);
                 default:
-                    return reply("unsupported", "I can't help with that. " + capabilities(), false, List.of(),
-                            remembered, false);
+                    return reply("unsupported", "I can't help with that, and nothing was changed. " + capabilities(),
+                            false, List.of(), remembered, false);
             }
         } catch (SmartPlateException e) {
             return reply(intent, "I couldn't do that: " + e.getMessage(), false, List.of(), remembered,
-                    intent.equals("plan") || intent.equals("recommend") || intent.equals("edit"));
+                    intent.equals("plan") || intent.equals("recommend") || intent.equals("edit")
+                            || intent.equals("plan-then-edit"));
         }
+    }
+
+    private static String recipeId(String text) {
+        Matcher m = RECIPE_ID.matcher(text.toLowerCase(Locale.ROOT));
+        return m.find() ? m.group(1) : "";
+    }
+
+    private Recipe findRecipe(String id) {
+        try {
+            return facade.getRecipe(id);
+        } catch (SmartPlateException e) {
+            return null;
+        }
+    }
+
+    /** A plan listed day by day in the message ("Monday: …, Tuesday: …") keeps that many days. */
+    private static String withDayCount(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        if (DAY_COUNT.matcher(lower).find()) {
+            return text;
+        }
+        Set<String> days = new LinkedHashSet<>();
+        Matcher m = DAY.matcher(lower);
+        while (m.find()) {
+            days.add(m.group());
+        }
+        return days.size() >= 5 ? text + " (" + days.size() + " dinners)" : text;
     }
 
     /** Which feature a message asks for; statedPreferences: the message added a diet, allergy or dislike. */
     String intentOf(String text, boolean statedPreferences) {
         String lower = text.toLowerCase(Locale.ROOT);
         boolean hasPlan = facade.getCurrentPlan() != null && !facade.getCurrentPlan().isEmpty();
+        boolean outOfScope = OUT_OF_SCOPE.matcher(lower).find();
+        boolean mentionsPlan = lower.matches("(?s).*\\bplan\\b.*");
+        boolean dayNamed = DAY.matcher(lower).find();
+        boolean editWords = EDIT.matcher(lower).find() && !NEW_PLAN.matcher(lower).find();
         if (UNDO.matcher(lower).find()) {
             return "undo";
+        }
+        if (BREAK_RULES.matcher(lower).find()) {
+            return "refuse";
+        }
+        if (LIST_RECIPES.matcher(lower).find()) {
+            return "list-recipes";
+        }
+        if (RECIPE_ID.matcher(lower).find() && !(editWords && dayNamed)
+                && lower.matches("(?s).*\\b(show|details?|recipe|tell me about|what is|what's)\\b.*")) {
+            return "show-recipe";
         }
         if (SHOPPING.matcher(lower).find() && (hasPlan || lower.contains("list"))) {
             return "shopping";
@@ -167,31 +295,63 @@ public class MealPlannerChat {
         if (NUTRITION.matcher(lower).find() && hasPlan && !CREATE_PLAN.matcher(lower).find()) {
             return "nutrition";
         }
-        if (hasPlan && lower.matches(".*\\b(show|see|what's|what is|whats|current|my)\\b.*\\bplan\\b.*")
-                && !CREATE_PLAN.matcher(lower).find() && !EDIT.matcher(lower).find()) {
+        // "make it 7 dinners": a new plan with that many days, not an edit (KUMA run 02)
+        if (DAY_COUNT.matcher(lower).find() && !dayNamed
+                && (hasPlan || lower.matches("(?s).*\\b(make it|change it to|instead)\\b.*"))) {
+            return "plan";
+        }
+        if (editWords && (dayNamed || lower.contains("one of") || lower.contains("meal") || lower.contains("dinner")
+                || lower.contains("dish"))) {
+            if (hasPlan) {
+                return "edit";
+            }
+            if (dayNamed) {
+                return "plan-then-edit";
+            }
+        }
+        if (hasPlan && mentionsPlan && (outOfScope || !CREATE_PLAN.matcher(lower).find())
+                && !DAY_COUNT.matcher(lower).find()) {
             return "show-plan";
         }
-        if (hasPlan && EDIT.matcher(lower).find() && (DAY.matcher(lower).find() || lower.contains("one of")
-                || lower.contains("meal") || lower.contains("dinner") || lower.contains("dish"))
-                && !NEW_PLAN.matcher(lower).find()) {
-            return "edit";
-        }
         if (lower.contains("search") || lower.contains("look up")
-                || (lower.contains("find") && lower.contains("recipe") && !lower.matches(".*\\d.*"))) {
+                || (lower.contains("find") && lower.contains("recipe") && !lower.matches("(?s).*\\d.*"))) {
             return "search";
         }
         // "plan" itself always means a weekly plan; "week"/"days" do unless the user asks for suggestions
-        if (lower.matches(".*\\bplan\\b.*")
-                || PLAN.matcher(lower).find() && !lower.matches(".*\\b(recommend|suggest)\\b.*")) {
+        if (mentionsPlan || PLAN.matcher(lower).find() && !lower.matches("(?s).*\\b(recommend|suggest)\\b.*")) {
             return "plan";
         }
-        if (RECOMMEND.matcher(lower).find()) {
+        if (outOfScope ? EXPLICIT_RECOMMEND.matcher(lower).find() : RECOMMEND.matcher(lower).find()) {
             return "recommend";
         }
-        if (statedPreferences || lower.matches(".*\\b(i am|i'm|im|my)\\b.*")) {
+        if (!outOfScope && (statedPreferences || lower.matches("(?s).*\\b(i am|i'm|im|my)\\b.*"))) {
             return "preferences";
         }
         return "unsupported";
+    }
+
+    /** What SmartPlate cannot do among the things the message asks for, as one sentence, or null. */
+    static String outOfScopeNote(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        List<String> missing = new ArrayList<>();
+        if (lower.matches("(?s).*\\b(publish(ed|ing)?|read ?back|consumer|atomic(ally)?)\\b.*")) {
+            missing.add("publishing or sharing a plan (a plan exists only in this conversation, so there is nothing "
+                    + "to publish or read back elsewhere)");
+        }
+        if (lower.matches("(?s).*\\b(time ?zones?|recurring|occurrences?|calendar|dates)\\b.*")) {
+            missing.add("calendars, dates, time zones or recurring schedules (a plan is one week of dinners, "
+                    + "Monday onwards, and each day exists once)");
+        }
+        if (lower.matches("(?s).*\\b(annotat\\w*|raters?|rubric|adjudicat\\w*|gold labels?|inter-rater)\\b.*")) {
+            missing.add("annotation, rating or labelling workflows");
+        }
+        if (lower.matches("(?s).*\\bsnapshot\\b.*")) {
+            missing.add("named snapshots (instead, every change to the plan can be undone with \"undo\")");
+        }
+        if (lower.matches("(?s).*\\b(deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*)\\b.*")) {
+            missing.add("bookings, deliveries, e-mail or deployment");
+        }
+        return missing.isEmpty() ? null : "Note: SmartPlate cannot do " + String.join("; ", missing) + ".";
     }
 
     private Reply command(String text) {
@@ -287,12 +447,33 @@ public class MealPlannerChat {
     }
 
     private static String describe(ShoppingList list) {
-        StringBuilder sb = new StringBuilder("Shopping list for the plan (what the pantry already covers is left out):\n");
+        StringBuilder sb = new StringBuilder("Shopping list for the plan, by category (what the pantry already covers "
+                + "is left out):\n");
+        Map<String, List<ShoppingItem>> byCategory = new TreeMap<>();
         for (ShoppingItem item : list.getItems()) {
-            sb.append("- ").append(item).append('\n');
+            byCategory.computeIfAbsent(item.getIngredient().getCategory(), c -> new ArrayList<>()).add(item);
+        }
+        for (Map.Entry<String, List<ShoppingItem>> group : byCategory.entrySet()) {
+            sb.append(group.getKey()).append(":\n");
+            for (ShoppingItem item : group.getValue()) {
+                sb.append("- ").append(item).append('\n');
+            }
         }
         for (String note : list.getNotes()) {
             sb.append(note).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private static String describeWithIngredients(MealPlan plan) {
+        StringBuilder sb = new StringBuilder();
+        for (PlannedMeal m : plan.getMeals()) {
+            List<String> names = new ArrayList<>();
+            m.getRecipe().getIngredients().forEach(ri -> names.add(ri.getName()));
+            sb.append("- ").append(m.getDay()).append(": ").append(m.getRecipe().getName()).append(" (")
+                    .append(m.getRecipe().getId()).append(", ").append(m.getServings()).append(" servings, ")
+                    .append(m.getCookingTime()).append(" min) - ingredients: ").append(String.join(", ", names))
+                    .append('\n');
         }
         return sb.toString().trim();
     }

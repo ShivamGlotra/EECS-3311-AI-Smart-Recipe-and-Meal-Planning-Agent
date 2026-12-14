@@ -247,6 +247,11 @@ public final class RequestConstraints {
         return servings == null || servings < 1 ? defaultServings : servings;
     }
 
+    /** Servings stated in the request ("for 4 people"), or null. */
+    public Integer getServings() {
+        return servings;
+    }
+
     public Integer getMaxTime() {
         return maxTime;
     }

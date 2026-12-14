@@ -36,6 +36,15 @@ class MealPlanningAgentTest {
     // ------------------------------------------------------------ F04
 
     @Test
+    void theEditedDayIsTheOneAfterTheEditVerbNotTheFirstDayNamed() {
+        assertEquals("Tuesday", MealPlanningAgent.findDay(
+                "You returned a plan starting Monday. Now: swap Tuesday for something with spinach."));
+        assertEquals("Tuesday", MealPlanningAgent.findDay(
+                "On the second Tuesday, replace the scheduled dinner with something with spinach."));
+        assertEquals("Friday", MealPlanningAgent.findDay("Replace the dinner on Friday with pasta"));
+    }
+
+    @Test
     void recommendReturnsOnlyValidRecipes() {
         MockAIModel ai = new MockAIModel();
         List<Recipe> recs = agent(ai).recommend("3 quick dinners", vegetarian, new Pantry());
