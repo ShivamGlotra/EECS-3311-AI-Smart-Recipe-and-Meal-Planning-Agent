@@ -80,7 +80,33 @@ Preflight: execution PASS; 3 Inputs in one Java session
 The plan and the follow-up edit each made one model call and six tool steps; "Undo that" needed no
 model call. All three inputs ran in one Java process, so the conversation state was kept.
 
+**Bundled example.** The course's calculator example (`course-demo/java-example`: `EvalMain`,
+`DemoCalculator`, `EvalTrace`, `ModelMessageBridge`) was also built and run in the same image, with
+the course's local model fixture and its two default questions (`kuma-eval/bundled-example-output.txt`):
+
+```bash
+kuma-eval/build_bundled_example.sh "$DEMO/java-example" "$DEMO"   # the calculator jar as my-agent.jar
+cd "$DEMO" && docker build -t kuma-bundled .
+docker run --rm -e PREFLIGHT_MOCK_MODEL=1 -v "$PWD/bundled-results:/results" kuma-bundled python preflight.py
+kuma-eval/prepare.sh "$DEMO"                                       # SmartPlate's jar back in place
+```
+
+```text
+Trace spans/models/tools: 2 1 0   Trace reasons: ['trace_attribute_not_allowlisted']
+Capture note: executed-tool arguments/result are missing.          (the same for input 2)
+Preflight: execution PASS; 2 Inputs in one Java session
+```
+
+It passes, and its warnings are what the example is meant to teach. `DemoCalculator` records the model
+call through OpenAI's automatic instrumentation, some of whose attributes are not on KUMA's
+allowlist. It records its `multiply` tool only when `EVAL_CAPTURE_TOOL_GAPS=1` is set, so preflight
+reports the tool step as missing. SmartPlate's own preflight above has `Trace reasons: []` and six
+tool spans for each AI step, because every tool step is exported as an `execute_tool` span with
+allowlisted attributes only. The bundled example was run after the ten official runs, so it did not
+affect them.
+
 **Problems met during setup, and how they were solved.**
+
 - `preflight.py` stopped with "storage_path must be an existing external directory": KUMA saves its
   files in `/results`, so preflight also needs a mounted folder (`-v …/preflight-results:/results`).
 - The first preflight ran with the Mock AI and the course's calculator questions: zsh does not split
@@ -159,6 +185,7 @@ was not read as a time limit, the limit was not remembered, quoted text steered 
 requests SmartPlate cannot do were forced into a feature." Claude Code then wrote
 `OfficialKumaCasesTest` from the exact official inputs before changing the code.
 *How the AI's work was checked, with two examples:*
+
 - One assertion that Claude Code wrote for run 04 failed. Instead of changing the assertion, the
   replay was printed: the swap had replaced **Monday**, because the message said "a plan starting
   Monday … swap Tuesday" and the agent used the first day named. The test was right and exposed a

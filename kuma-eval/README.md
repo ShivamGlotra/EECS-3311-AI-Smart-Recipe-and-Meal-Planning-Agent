@@ -64,7 +64,17 @@ python kuma-eval/run_evaluation.py --runs 9               # then the rest
    ```
    or for Gemini: `SMARTPLATE_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`. Pass them with
    `-e NAME` on `docker run`. Never put a key in a file that is committed.
-3. **Optional local check (no key, no credits)** with KUMA's own trace receiver:
+3. **The course's bundled calculator example** (§3 of the instructions), in the same image:
+   ```bash
+   kuma-eval/build_bundled_example.sh "$DEMO/java-example" "$DEMO"
+   (cd "$DEMO" && docker build -t kuma-bundled . && mkdir -p bundled-results && \
+    docker run --rm -e PREFLIGHT_MOCK_MODEL=1 -v "$PWD/bundled-results:/results" kuma-bundled python preflight.py)
+   kuma-eval/prepare.sh "$DEMO"      # put SmartPlate back as my-agent.jar
+   ```
+   Result: `bundled-example-output.txt` (execution PASS; the example leaves its tool step untraced
+   unless `EVAL_CAPTURE_TOOL_GAPS=1`).
+
+   **Optional local check (no key, no credits)** with KUMA's own trace receiver:
    ```bash
    pip install "kuma-defuzex[otlp]==0.3.10"
    SMARTPLATE_AI_PROVIDER=mock python kuma-eval/local_trace_check.py /path/to/KUMA-Java/course-demo
