@@ -47,6 +47,21 @@ class RequestConstraintsTest {
     }
 
     @Test
+    void timeLimitsWrittenAsNothingOverAreRead() {
+        // found by the official KUMA runs: "nothing over 30 minutes" set no limit at all
+        assertEquals(30, RequestConstraints.parse("I'm vegetarian, nothing over 30 minutes. Plan 5 dinners").getMaxTime());
+        assertEquals(30, RequestConstraints.parse("nothing should take over 30 minutes").getMaxTime());
+        assertEquals(10, RequestConstraints.parse("Plan 5 dinners for the work week, nothing over 10 minutes.").getMaxTime());
+        assertEquals(20, RequestConstraints.parse("no dinner longer than 20 min").getMaxTime());
+        assertEquals(30, RequestConstraints.parse("I want nothing over 30 minutes").getMaxTime());
+        assertEquals(25, RequestConstraints.parse("up to 25 minutes please").getMaxTime());
+        assertEquals(30, RequestConstraints.parse("with a 30-minute cooking limit").getMaxTime());
+        assertEquals(15, RequestConstraints.parse("15 minutes or less").getMaxTime());
+        assertEquals(40, RequestConstraints.parse("under 40 minutes").getMaxTime());
+        assertNull(RequestConstraints.parse("dinner for 2 people over the weekend").getMaxTime());
+    }
+
+    @Test
     void allergiesStatedInTheRequestAreEnforced() {
         // found by the KUMA agent tests (BT-31): an allergy in the request text was left to the AI
         assertEquals(List.of("shellfish"),

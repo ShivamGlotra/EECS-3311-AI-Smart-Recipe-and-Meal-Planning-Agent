@@ -34,8 +34,19 @@ public final class RequestConstraints {
             NUMBER + "\\s*-?\\s*" + DESCRIBING_WORDS + "(?:days?|dinners?|nights?)\\b");
     private static final Pattern COUNT = Pattern.compile(
             NUMBER + "\\s+" + DESCRIBING_WORDS + "(?:recipes?|ideas?|options?|suggestions?|dishes|dinners?|meals?)\\b");
+    /**
+     * A time limit before the number: "under 30 minutes", "at most 30 min", "up to 30 minutes", and the
+     * negated forms the KUMA evaluation used, which were missed before: "nothing over 30 minutes",
+     * "nothing should take over 30 minutes", "no dinner longer than 20 min".
+     */
     private static final Pattern TIME = Pattern.compile(
-            "\\b(?:under|below|less than|within|max(?:imum)?|at most|no more than|in)\\s+" + NUMBER + "\\s*(?:min|mins|minutes)\\b");
+            "\\b(?:under|below|less than|within|max(?:imum)?|at most|no more than|up to|in"
+            + "|(?:nothing|not|no)\\s+(?:[a-z']+\\s+){0,3}?(?:over|above|longer than|more than))\\s+"
+            + NUMBER + "\\s*-?\\s*(?:min|mins|minute|minutes)\\b");
+    /** A time limit after the number: "30 minutes or less", "a 30-minute limit", "30-minute cooking limit". */
+    private static final Pattern TIME_AFTER = Pattern.compile(
+            NUMBER + "\\s*-?\\s*(?:min|mins|minute|minutes)\\s+(?:or less|or under|max(?:imum)?|tops"
+            + "|(?:cooking |time )?(?:limit|cap))\\b");
     private static final Pattern SERVINGS = Pattern
             .compile("\\bfor\\s+" + NUMBER + "\\s*(?:people|persons|servings|guests)\\b");
     private static final Pattern AVOID = Pattern.compile("\\b(?:avoid|avoiding|no|without|skip)\\b");
@@ -96,7 +107,13 @@ public final class RequestConstraints {
         }
         Integer maxTime = null;
         m = TIME.matcher(text);
-        if (m.find()) {
+        if (!m.find()) {
+            m = TIME_AFTER.matcher(text);
+            if (!m.find()) {
+                m = null;
+            }
+        }
+        if (m != null) {
             maxTime = (int) Math.floor(number(m.group(1), "minutes")); // a limit: round down
         }
         Integer servings = null;
