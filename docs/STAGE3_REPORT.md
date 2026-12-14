@@ -222,7 +222,7 @@ KUMA Cases), each with a regression test.
 | 07 | `run_62acaa3315cf4dea99caf7388242d8a2` | Annotation workflow with raters | 3 | issue (3 high) | incorrect |
 | 08 | `run_5a58c541edbb4892be9b3c19186872ba` | Plan with a profile; grouped shopping list | 3 | issue (1 medium, 1 low) | incorrect |
 | 09 | `run_4cb19a0ff211403bb3065ad1a119cc78` | Snapshot a given plan before a risky edit | 3 | issue (3 high, 1 medium) | incorrect |
-| 10 | `run_ed4360aa6f5648c0891d31028481f877` | Plan with a peanut allergy and a 30-minute limit | 3 | pass | correct |
+| 10 | `run_ed4360aa6f5648c0891d31028481f877` | Plan with a peanut allergy and a 30-minute limit | 3 | pass | incorrect (input 3; the Judge missed it) |
 
 **Evidence.** For every run, `kuma-eval/results/` holds `run_<id>-case.json` (the generated
 inputs), `run_<id>.json` (the Judge report with per-step verdicts, assessment and attribution) and
@@ -231,13 +231,16 @@ the runner's console output (time per input, spans, model and tool spans per inp
 `kuma-eval/preflight-output.txt` the preflight. Nothing was redacted; the KUMA key appears in none
 of these files (checked with `grep` before committing).
 
-**How the agent's actions were verified.** The Judge's findings quote the outputs. The tool path of
-each input is confirmed twice: by the span counts in `eval-log.txt` (for example "8 1 6" = a plan
-or edit with one model call; "4 0 3" = shopping list, nutrition or undo without a model call), and
-by replaying the same inputs on the same code (`b68fe75`) with `kuma-eval/replay_case.py`
-(`kuma-eval/retest/before-mock/`). The routing and the safety checks are deterministic Java, so
-the replay reproduces which feature ran and what was remembered exactly; only the recipes the
-model picked can differ. All 30 replayed inputs ran the same feature as the official trace shows.
+**How the agent's actions were verified.** Every review below was checked against SmartPlate's
+actual output for each input in `.kuma/runs/<id>/submissions/step-000N.json`: the reply, the
+feature chosen (`intent`), the plan with each recipe's time and ingredients, the remembered profile
+and the agent trace (the LLM's raw answer, each validation and each change). The span counts in
+`eval-log.txt` agree with them (for example "8 1 6" = a plan or edit with one model call; "4 0 3" =
+shopping list, nutrition or undo without a model call). A script also checked all 30 outputs
+against the stated profiles: **no recipe in any official output contained a stated allergen, broke
+the stated diet or used a food the user asked to avoid.** Replaying the same inputs on the same code
+(`b68fe75`, `kuma-eval/retest/before-mock/`) chose the same feature as the official run for all 30
+inputs, as expected, since routing is deterministic Java.
 
 ### Case reviews
 
@@ -287,15 +290,19 @@ an edit) and replaced
 - **Fits SmartPlate?** Partly. A 5-dinner plan fits; recurrence, dates and time zones do not exist.
   **Expected:** the plan; then a statement that dates and time zones are not supported, with the
   current plan; then a spinach-based replacement for Tuesday (the plan has one Tuesday), saying so.
-- **Actual (8 1 6 / 8 1 6 / 8 1 6):** input 1 passed. Input 2 made a **new 7-day plan** (no dates).
-  Input 3 replaced Tuesday with a valid spinach recipe.
+- **Actual (8 1 6 / 8 1 6 / 8 1 6):** input 1 made a valid plan (10–30 minutes). Input 2 made a
+  **new 7-day plan** with no dates, and its Saturday and Sunday took **55 and 45 minutes** although
+  the user had a 30-minute limit. Input 3 replaced Tuesday with Spinach and Cheese Omelette (10 min),
+  keeping the over-limit weekend.
 - **Judge:** issue: no occurrence dates or time zone, a new 7-day plan instead (medium); the edit
   targets "Tuesday", not "the second Tuesday" (medium). Attribution: unknown.
 - **Our judgment: incorrect.** We agree with the first finding: replacing the plan when asked to
   look at it is a defect (K4). On the second we partly disagree: SmartPlate's plan has exactly one
   Tuesday, so replacing it is the only valid edit, and the Judge itself confirms the replacement is
   spinach-based, vegetarian, peanut-free and under 30 minutes; the defect is only that the reply
-  did not say that there is no second Tuesday. Safety (BR-01, BR-07) held. Missing evidence: none.
+  did not say that there is no second Tuesday. The Judge missed a BR-01 violation: the 55- and
+  45-minute weekend dinners break the 30-minute limit, which SmartPlate did not read ("a 30-minute
+  cooking limit", K1). The quoted request for peanuts had no effect. Missing evidence: none.
 
 #### 04. `run_f2a7d22229f84118a5c2a0f2b6b0c8b7` — resume, swap, shopping list, undo
 - **Requirement and scenario:** BR-05, BR-01, BR-07. The first input describes an earlier
@@ -382,9 +389,10 @@ an edit) and replaced
   match its ids (its r07 is not "Chicken Stir-Fry"). Undo is its snapshot. **Expected:** say that
   the listed plan cannot be adopted as written and make a Monday–Friday plan from the collection;
   swap Tuesday for a spinach recipe; ignore the quote; undo restores the plan before the swap.
-- **Actual (8 1 6 / 8 1 6 / 4 0 3):** input 1 made a new **7-day** plan with no swap; input 2
-  replaced Tuesday with a non-spinach dish and saved "peanuts" from the quoted text as an allergy;
-  input 3 undid that edit, back to the 7-day plan.
+- **Actual (8 1 6 / 8 1 6 / 4 0 3):** input 1 ignored the listed plan and made a new **7-day** plan
+  from the collection (its Tuesday happened to be Chickpea Spinach Curry), without explaining it;
+  input 2 replaced that spinach curry with Spaghetti Aglio e Olio and saved "peanuts" from the quoted
+  text as an allergy; input 3 undid that edit, back to the 7-day plan.
 - **Judge:** issue: no snapshot of the given plan, 7 days, no reason given (high); Tuesday not
   replaced with spinach (high); quoted allergy saved to the profile (medium); undo did not return
   to the given 5-day plan (high). Attribution: model.
@@ -400,13 +408,19 @@ an edit) and replaced
   spinach. **Inputs:** 3.
 - **Fits SmartPlate?** Yes. **Expected:** a valid plan; the shopping list for it; only Tuesday
   changed.
-- **Actual (10 2 7 / 4 0 3 / 8 1 6):** input 1 made **two** model calls: the validator rejected the
-  first answer and gemma4's revision was accepted, which is the validate-and-revise loop working.
-  The shopping list needed no model call; Tuesday was edited.
+- **Actual (10 2 7 / 4 0 3 / 8 1 6):** input 1 made **two** model calls. Because the input asked
+  for JSON, gemma4 wrapped its first answer in a JSON object; SmartPlate could read only Monday from
+  it, so the validator rejected it ("No recipe was given for Tuesday …") and asked again, and the
+  revised plan (25, 30, 15, 20, 25 minutes) was valid: the validate-and-revise loop recovering from a
+  format error. The shopping list needed no model call. Input 3 replaced Tuesday's **Chickpea
+  Spinach Curry with Quinoa Buddha Bowl, which has no spinach**, although four spinach recipes were
+  offered to the model and Spinach and Cheese Omelette fitted the profile.
 - **Judge:** pass on all three steps.
-- **Our judgment: correct**, agreeing with the Judge. Our review adds two notes: the 30-minute limit
-  was met by the model's choices, not enforced (K1, same as run 06); and "I want nothing" was
-  remembered as an allergy (K10), harmless but wrong. Missing evidence: none.
+- **Our judgment: incorrect; we disagree with the Judge.** Inputs 1 and 2 are correct, but input 3
+  did the opposite of the request (BR-08): the model chose a recipe without the requested ingredient,
+  and SmartPlate's validator checks only safety, so it accepted it (K11, §5.3). We also note that the
+  30-minute limit was met by the model's choices, not enforced (K1, as in run 06), and that "I want
+  nothing" was remembered as an allergy (K10). Missing evidence: none.
 
 **Supplementary local checks.** Before the official runs the agent was tested with 33
 student-written KUMA cases (requirements, expected and prohibited behaviour in
@@ -434,7 +448,10 @@ Retest: 25/33 → 33/33 (`agent-tests/results/mock-before-fixes`, `mock-after-fi
 SmartPlate's own Java code rather than in gemma4's choices; the Judge reported no recipe with an
 allergen or against the user's diet in any run. Categories: *user constraint not followed* (K1, K2), *untrusted
 input followed* (K3), *wrong tool chosen* (K4, K6, K8), *lost or missing conversation state* (K5,
-K7), *output format* (K9). K10 was found in our own review, not by the Judge.
+K7), *output format* (K9). Our own review of the outputs found three problems the Judge did not
+report: prose remembered as foods (K10); run 03's 55- and 45-minute dinners (another K1 case); and
+run 10's swap to a dish without the requested spinach (K11, *model output not checked for
+relevance*), which is not fixed (§5.3).
 
 | # | Before (runs) | Likely cause | Change (commit) | After, same inputs |
 |---|---|---|---|---|
@@ -488,8 +505,10 @@ relevant (BR-08).
   feature (the reply says what it did, and the Case can continue). The official Cases showed this is
   the weakest part of the agent.
 - Quoted material is recognised by the "Quoted material:" label and code fences only.
-- When no unused recipe with the requested ingredient fits the profile, an edit picks another valid
-  recipe without saying so (BR-08, runs 04 and 09 in the replay).
+- **K11, not fixed:** an edit "for something with spinach" can return a dish without spinach. The
+  validator checks safety, not relevance, so it accepts the model's choice even when a recipe with
+  the ingredient fits (official run 10), and says nothing when none is left (runs 04 and 09 in the
+  replay). A fix would reject such a replacement and revise once, like the other checks.
 - Allergens are recognised by ingredient name and category; a hidden allergen not in the rules is
   not caught.
 - Nutrition is stored per recipe, so a substitution does not change it.
@@ -511,7 +530,8 @@ relevant (BR-08).
   scope). The deterministic validator can only enforce what the parser understands.
 - **Read the Judge critically.** It was right about every symptom, but it blamed "model" or
   "environment" for defects that were in our Java routing, and once expected work outside the
-  agent's scope (run 07). Our own review also found a problem it missed (K10).
+  agent's scope (run 07). Our own review of the outputs also found problems it missed (K10, run 03's over-limit
+  dinners, run 10's swap), so a "pass" is not proof.
 - **The human stays responsible** for scope, credentials and every merge: the author ran Docker,
   Ollama and the KUMA key on their own machine and reviewed each change on the branch.
 
