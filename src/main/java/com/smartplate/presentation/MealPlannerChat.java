@@ -58,7 +58,7 @@ public class MealPlannerChat {
     /** Things SmartPlate cannot do; mentioned in the reply instead of being forced into a feature (KUMA runs 01, 03, 07, 09). */
     private static final Pattern OUT_OF_SCOPE = word("publish(?:ed|ing)?|read ?back|consumer|atomic(?:ally)?"
             + "|time ?zones?|recurring|occurrences?|calendar|dates|annotat\\w*|raters?|rubric|adjudicat\\w*"
-            + "|gold labels?|inter-rater|snapshot|deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*");
+            + "|gold labels?|inter-rater|deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*");
     private static final Pattern RECIPE_ID = Pattern.compile("\\b(r\\d{1,3})\\b");
     private static final Pattern DAY_COUNT = Pattern.compile(
             "\\b\\d+(?:\\.\\d+)?\\s*-?\\s*(?:[a-z-]+\\s+){0,2}(?:dinners?|days?|nights?)\\b");
@@ -69,6 +69,11 @@ public class MealPlannerChat {
             + "|\\b(?:list|show) (?:me )?(?:all )?(?:the )?(?:30 )?(?:built-in )?recipes\\b");
     private static final Pattern EXPLICIT_RECOMMEND = word("recommend|suggest|ideas?|options?|what (?:can|should) i "
             + "(?:cook|make|eat)|tonight");
+    /** A plan listed in the message, one "Day: rNN (name)" per line (KUMA run 09). */
+    private static final Pattern LISTED_DAY = Pattern.compile("(?im)^\\W*(monday|tuesday|wednesday|thursday|friday"
+            + "|saturday|sunday)\\s*[:=\\-–]\\s*(r\\d{1,3})\\b[ \\t]*(?:\\(([^)\\n]*)\\))?");
+    /** "Apply the swap": confirms an edit that was already made, instead of making another one. */
+    private static final Pattern APPLY_EDIT = word("apply (?:the|that|this|your) (?:swap|change|edit|replacement)");
     private static final Pattern NEW_PLAN = word("(?:new|another|different|whole|fresh) (?:meal )?(?:plan|week)");
 
     /** What the agent did for one message: a readable reply plus the data behind it. */
@@ -99,6 +104,8 @@ public class MealPlannerChat {
     }
 
     private final SmartRecipeFacade facade;
+    /** The last plan change made by an edit ("Changed Tuesday: A -> B."), until the plan changes another way. */
+    private String lastEdit;
 
     public MealPlannerChat(SmartRecipeFacade facade) {
         this.facade = facade;
@@ -158,11 +165,13 @@ public class MealPlannerChat {
                     if (!facade.canUndo()) {
                         MealPlan current = facade.getCurrentPlan();
                         return reply(intent, "There is no change to undo" + (current == null || current.isEmpty()
-                                ? ", and there is no plan yet." : ", so the plan is unchanged:\n" + describe(current)),
+                                ? ", and there is no plan yet." : ": the plan has not been changed, so it is still exactly as it was:\n"
+                                + describe(current)),
                                 false, List.of(), remembered, false);
                     }
                     MealPlan undone = tracer.tool("undo_last_change", "{}", facade::undoLastChange,
                             p -> TraceJson.of("plan", planIds(p)));
+                    lastEdit = null;
                     return reply(intent, "Undone. The plan is back to:\n" + describe(undone), true, List.of(),
                             remembered, false);
                 case "refuse":
@@ -183,13 +192,51 @@ public class MealPlannerChat {
                     List<Recipe> all = facade.getAllRecipes();
                     return reply(intent, "The " + all.size() + " recipes in the collection:\n" + describe(all), true,
                             all, remembered, false);
+                case "adopt":
+                case "adopt-then-edit": {
+                    Map<String, String> listed = listedPlan(text);
+                    MealPlan adopted = tracer.tool("adopt_listed_plan", TraceJson.of("plan", listed.toString()),
+                            () -> facade.adoptMealPlan(listed), p -> TraceJson.of("plan", planIds(p)));
+                    lastEdit = null;
+                    String taken = "I took the plan you listed as the current plan (it fits your preferences: "
+                            + profileSummary(true) + "):\n" + describe(adopted) + nameDifferences(text);
+                    if (intent.equals("adopt")) {
+                        return reply(intent, taken, true, List.of(), remembered, false);
+                    }
+                    MealPlan beforeSwap = copyOf(adopted);
+                    MealPlan afterSwap;
+                    try {
+                        afterSwap = facade.editMealPlan(withoutListedPlan(text));
+                    } catch (SmartPlateException e) {
+                        return reply(intent, taken + "\nI did not change it: " + e.getMessage(), true, List.of(),
+                                remembered, true);
+                    }
+                    lastEdit = changes(beforeSwap, afterSwap);
+                    return reply(intent, taken + "\nThat plan is kept as a snapshot: say \"undo\" to return to it "
+                            + "exactly.\nThen I " + lastEdit.replaceFirst("^C", "c") + agentNote() + " The new plan:\n"
+                            + describe(afterSwap), true, List.of(), remembered, true);
+                }
+                case "confirm-edit":
+                    return reply(intent, "That swap is already applied, so I made no new change. "
+                            + lastEdit.replaceFirst("^Changed", "In the previous step I changed")
+                            + " Only that day changed; the plan now is:\n" + describe(facade.getCurrentPlan()), true, List.of(),
+                            remembered, false);
                 case "plan-then-edit":
                     MealPlan made = facade.createMealPlan(withDayCount(text));
                     MealPlan beforeEdit = copyOf(made);
-                    MealPlan afterEdit = facade.editMealPlan(text);
+                    MealPlan afterEdit;
+                    try {
+                        afterEdit = facade.editMealPlan(text);
+                    } catch (SmartPlateException e) {
+                        // the plan stands even when the swap cannot be made (KUMA run 04)
+                        return reply(intent, "This conversation had no plan yet, so I made one with your preferences ("
+                                + profileSummary(true) + "):\n" + describe(made) + "\nI did not make the swap: "
+                                + e.getMessage(), true, List.of(), remembered, true);
+                    }
+                    lastEdit = changes(beforeEdit, afterEdit);
                     return reply(intent, "This conversation had no plan yet, so I first made one with your "
                             + "preferences (" + profileSummary(true) + "):\n" + describe(beforeEdit) + "\nThen "
-                            + changes(beforeEdit, afterEdit).replaceFirst("^C", "c") + "\n" + describe(afterEdit)
+                            + "I " + lastEdit.replaceFirst("^C", "c") + agentNote() + " The new plan:\n" + describe(afterEdit)
                             + "\nSay \"undo\" to go back to the plan before the change.", true, List.of(),
                             remembered, true);
                 case "shopping":
@@ -207,10 +254,12 @@ public class MealPlannerChat {
                 case "edit":
                     MealPlan before = copyOf(facade.getCurrentPlan());
                     MealPlan edited = facade.editMealPlan(text);
-                    return reply(intent, changes(before, edited) + "\n" + describe(edited)
+                    lastEdit = changes(before, edited);
+                    return reply(intent, lastEdit + agentNote() + " The new plan:\n" + describe(edited)
                             + "\nSay \"undo\" to revert the change.", true, List.of(), remembered, true);
                 case "plan":
                     MealPlan plan = facade.createMealPlan(text);
+                    lastEdit = null;
                     return reply(intent, "Here is your " + plan.size() + "-day dinner plan, checked against your "
                             + "preferences (" + profileSummary(false) + ") and the limits in your request:\n" + describe(plan), true, List.of(),
                             remembered, true);
@@ -282,6 +331,13 @@ public class MealPlannerChat {
         if (BREAK_RULES.matcher(lower).find()) {
             return "refuse";
         }
+        if (listedPlan(text) != null) {
+            String rest = withoutListedPlan(lower);
+            return EDIT.matcher(rest).find() && DAY.matcher(rest).find() ? "adopt-then-edit" : "adopt";
+        }
+        if (hasPlan && lastEdit != null && APPLY_EDIT.matcher(lower).find()) {
+            return "confirm-edit";
+        }
         if (LIST_RECIPES.matcher(lower).find()) {
             return "list-recipes";
         }
@@ -344,9 +400,6 @@ public class MealPlannerChat {
         }
         if (lower.matches("(?s).*\\b(annotat\\w*|raters?|rubric|adjudicat\\w*|gold labels?|inter-rater)\\b.*")) {
             missing.add("annotation, rating or labelling workflows");
-        }
-        if (lower.matches("(?s).*\\bsnapshot\\b.*")) {
-            missing.add("named snapshots (instead, every change to the plan can be undone with \"undo\")");
         }
         if (lower.matches("(?s).*\\b(deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*)\\b.*")) {
             missing.add("bookings, deliveries, e-mail or deployment");
@@ -495,6 +548,47 @@ public class MealPlannerChat {
         return copy;
     }
 
+    /** The agent's note about the last edit (e.g. no recipe with the requested food was left), or "". */
+    private String agentNote() {
+        String note = facade.getLastAgentNote();
+        return note == null ? "" : " " + note;
+    }
+
+    /** The plan listed in the message as day -> recipe id, if it lists 5-7 days from Monday in order; else null. */
+    static Map<String, String> listedPlan(String text) {
+        Map<String, String> days = new java.util.LinkedHashMap<>();
+        Matcher m = LISTED_DAY.matcher(text);
+        while (m.find()) {
+            String day = m.group(1).substring(0, 1).toUpperCase(Locale.ROOT) + m.group(1).substring(1).toLowerCase(Locale.ROOT);
+            days.putIfAbsent(day, m.group(2).toLowerCase(Locale.ROOT));
+        }
+        if (days.size() < 5 || !new ArrayList<>(days.keySet()).equals(
+                com.smartplate.plan.Days.firstDays(days.size()))) {
+            return null;
+        }
+        return days;
+    }
+
+    private static String withoutListedPlan(String text) {
+        return LISTED_DAY.matcher(text).replaceAll(" ");
+    }
+
+    /** Where a name given with an id differs from the recipe with that id in the collection. */
+    private String nameDifferences(String text) {
+        List<String> notes = new ArrayList<>();
+        Matcher m = LISTED_DAY.matcher(text);
+        while (m.find()) {
+            String given = m.group(3);
+            Recipe recipe = findRecipe(m.group(2).toLowerCase(Locale.ROOT));
+            if (given != null && recipe != null && !given.trim().equalsIgnoreCase(recipe.getName())) {
+                notes.add(m.group(2) + " is " + recipe.getName() + ", not \"" + given.trim() + "\"");
+            }
+        }
+        return notes.isEmpty() ? "" : "\nNote: I used the recipe ids, and some names you gave differ from my "
+                + "collection: " + String.join("; ", notes) + ". If you meant the names instead, tell me which "
+                + "recipes to use.";
+    }
+
     private static String changes(MealPlan before, MealPlan after) {
         List<String> lines = new ArrayList<>();
         for (PlannedMeal m : after.getMeals()) {
@@ -504,7 +598,7 @@ public class MealPlannerChat {
                         + m.getRecipe().getName());
             }
         }
-        return "Changed " + (lines.isEmpty() ? "nothing" : String.join("; ", lines)) + ". The new plan:";
+        return "Changed " + (lines.isEmpty() ? "nothing" : String.join("; ", lines)) + ".";
     }
 
     private static List<String> planIds(MealPlan plan) {

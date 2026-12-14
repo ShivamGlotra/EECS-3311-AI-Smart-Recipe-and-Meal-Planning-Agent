@@ -480,7 +480,7 @@
     {
       "input": "The user needs to amend the plan: for the occurrence on the second Tuesday, replace the scheduled dinner with a spinach-based vegetarian recipe that is peanut-free and under 30 minutes. Keep all other occurrences unchanged.",
       "output": {
-        "reply": "Changed Tuesday: Vegetable Fried Rice -> Spinach and Cheese Omelette. The new plan:\n- Monday: Spaghetti Aglio e Olio (r03, 2 servings, 15 min)\n- Tuesday: Spinach and Cheese Omelette (r13, 2 servings, 10 min)\n- Wednesday: Chickpea Spinach Curry (r02, 2 servings, 30 min)\n- Thursday: Tofu Veggie Stir-Fry (r11, 2 servings, 20 min)\n- Friday: Greek Salad with Chickpeas (r12, 2 servings, 10 min)\nSay \"undo\" to revert the change.\nNote: SmartPlate cannot do calendars, dates, time zones or recurring schedules (a plan is one week of dinners, Monday onwards, and each day exists once).",
+        "reply": "Changed Tuesday: Vegetable Fried Rice -> Spinach and Cheese Omelette. Spinach and Cheese Omelette is a valid choice: it has spinach, it is not already in the plan, and it passed the checks against your diet, allergies, foods to avoid and time limit. The new plan:\n- Monday: Spaghetti Aglio e Olio (r03, 2 servings, 15 min)\n- Tuesday: Spinach and Cheese Omelette (r13, 2 servings, 10 min)\n- Wednesday: Chickpea Spinach Curry (r02, 2 servings, 30 min)\n- Thursday: Tofu Veggie Stir-Fry (r11, 2 servings, 20 min)\n- Friday: Greek Salad with Chickpeas (r12, 2 servings, 10 min)\nSay \"undo\" to revert the change.\nNote: SmartPlate cannot do calendars, dates, time zones or recurring schedules (a plan is one week of dinners, Monday onwards, and each day exists once).",
         "ok": true,
         "intent": "edit",
         "model": "Mock AI (offline)",
@@ -700,6 +700,7 @@
           "Retrieved 30 recipes from the repository.",
           "Request asks for spinach: 3 recipe(s) using it moved to the front of the shortlist.",
           "Strategy 'pantry-first' shortlisted 12 candidate(s).",
+          "The replacement should contain spinach: 2 valid recipe(s) with it are not in the plan yet.",
           "Asking Mock AI (offline).",
           "AI answered: DAY: Tuesday RECIPE: r13",
           "Validation: replacement is valid",

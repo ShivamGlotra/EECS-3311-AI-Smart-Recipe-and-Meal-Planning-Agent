@@ -69,6 +69,7 @@ public class MealPlanningAgent {
     private final ConstraintValidator validator;
     private RecipeSelectionStrategy strategy;
     private final List<String> trace = new ArrayList<>();
+    private String lastNote;
     private volatile AgentTracer tracer = AgentTracer.NONE; // trace evidence for the KUMA evaluation
 
     public MealPlanningAgent(AIModel aiModel, RecipeRepository repository, ConstraintValidator validator,
@@ -248,6 +249,7 @@ public class MealPlanningAgent {
      */
     public Command editPlan(String request, MealPlan plan, UserProfile profile, Pantry pantry) {
         trace.clear();
+        lastNote = null;
         AIModel model = aiModel;
         if (plan == null || plan.isEmpty()) {
             throw new SmartPlateException("There is no meal plan to edit. Create a plan first.");
@@ -263,9 +265,41 @@ public class MealPlanningAgent {
 
         List<Recipe> all = retrieveRecipes();
         log("Retrieved " + all.size() + " recipes from the repository.");
-        List<Recipe> candidates = askedForFirst(strategy.selectRecipes(all, effective, pantry), request, constraints);
+        // what the replacement should contain comes from the edit itself ("swap Tuesday for something with
+        // spinach"), not from the rest of the message (a plan listed above it names many foods; KUMA run 09)
+        String wishText = editClause(request);
+        List<Recipe> fitting = strategy.selectRecipes(all, effective, pantry);
+        List<Recipe> candidates = askedForFirst(fitting, wishText, constraints);
         candidates = candidates.subList(0, Math.min(MAX_CANDIDATES, candidates.size()));
         logShortlist(candidates);
+        Set<String> wishes = wishedIngredients(fitting, wishText, constraints);
+        Set<String> planned = new LinkedHashSet<>();
+        for (PlannedMeal meal : plan.getMeals()) {
+            planned.add(meal.getRecipe().getId());
+        }
+        // valid recipes with the requested ingredient that are not in the plan yet (K11, KUMA run 10)
+        List<Recipe> wanted = new ArrayList<>();
+        for (Recipe recipe : fitting) {
+            if (!wishes.isEmpty() && uses(recipe, wishes) && !planned.contains(recipe.getId())
+                    && validator.validateRecipe(recipe, effective).isValid()) {
+                wanted.add(recipe);
+            }
+        }
+        if (!wishes.isEmpty()) {
+            log("The replacement should contain " + String.join(" or ", wishes) + ": " + wanted.size()
+                    + " valid recipe(s) with it are not in the plan yet.");
+            PlannedMeal kept = targetDay == null ? null : plan.getMeal(targetDay);
+            if (wanted.isEmpty() && kept != null && uses(kept.getRecipe(), wishes)) {
+                // swapping would lose what the user asked for (KUMA run 04)
+                String why = targetDay + " already has " + String.join(" or ", wishes) + " ("
+                        + kept.getRecipe().getName() + "), and no other recipe with it fits your preferences and "
+                        + "limits, so I kept it.";
+                log("Kept: " + why);
+                tracer.toolResult("check_relevance", TraceJson.of("day", targetDay, "wanted", String.join(", ", wishes)),
+                        TraceJson.of("kept", kept.getRecipe().getId()), false);
+                throw new SmartPlateException(why);
+            }
+        }
 
         StringBuilder current = new StringBuilder();
         for (PlannedMeal meal : plan.getMeals()) {
@@ -314,7 +348,28 @@ public class MealPlanningAgent {
                         + (result.isValid() ? "replacement is valid" : result));
                 tracer.toolResult("validate_replacement", TraceJson.of("attempt", attempt, "day", day, "recipe_id", id),
                         TraceJson.of("valid", result.isValid(), "violations", result.getViolations()), result.isValid());
+                if (result.isValid() && !wanted.isEmpty() && !uses(recipe, wishes)) {
+                    log("Rejected: " + id + " does not contain " + String.join(" or ", wishes) + ", which the user asked for.");
+                    violations.add(id + " does not contain " + String.join(" or ", wishes) + ", which the user asked for; "
+                            + "choose one of " + ids(wanted));
+                    exclude.add(id);
+                    failure = null; // a relevant recipe exists, so the agent can still choose it itself
+                    tracer.toolResult("check_relevance", TraceJson.of("recipe_id", id, "wanted", String.join(", ", wishes)),
+                            TraceJson.of("relevant", false, "alternatives", ids(wanted)), false);
+                    if (attempt < MAX_ATTEMPTS) {
+                        log("Revising: asking the AI again with the problem.");
+                    }
+                    continue;
+                }
                 if (result.isValid()) {
+                    if (!wishes.isEmpty() && uses(recipe, wishes)) {
+                        lastNote = whyValid(recipe, wishes);
+                    } else if (!wishes.isEmpty()) {
+                        lastNote = "No other recipe with " + String.join(" or ", wishes) + " fits your preferences and "
+                                + "limits (any that do are already in the plan), so I chose " + recipe.getName()
+                                + " instead.";
+                        log("Note: " + lastNote);
+                    }
                     PlannedMeal newMeal = new PlannedMeal(day, recipe, oldMeal.getServings());
                     ReplaceMealCommand command = new ReplaceMealCommand(plan, day, oldMeal, newMeal);
                     log("Created command: " + command.getDescription());
@@ -333,8 +388,114 @@ public class MealPlanningAgent {
                 log("Revising: asking the AI again with the problem.");
             }
         }
+        if (!wanted.isEmpty() && targetDay != null) {
+            String day = targetDay;
+            PlannedMeal oldMeal = plan.getMeal(day);
+            if (oldMeal != null) {
+                Recipe recipe = wanted.get(0);
+                log("The AI did not choose a recipe with " + String.join(" or ", wishes) + "; chose " + recipe.getId()
+                        + ", the first valid recipe with it.");
+                tracer.toolResult("choose_relevant_recipe", TraceJson.of("day", day, "wanted", String.join(", ", wishes)),
+                        TraceJson.of("recipe_id", recipe.getId()), true);
+                lastNote = whyValid(recipe, wishes);
+                ReplaceMealCommand command = new ReplaceMealCommand(plan, day, oldMeal,
+                        new PlannedMeal(day, recipe, oldMeal.getServings()));
+                log("Created command: " + command.getDescription());
+                return command;
+            }
+        }
+        if (failure == null) {
+            failure = "No suitable replacement was found.";
+        }
         log("Failure: no valid replacement after one revision.");
         throw new SmartPlateException(failure);
+    }
+
+    /** A sentence for the user about the last request (e.g. why an edit could not use the requested food), or null. */
+    public String getLastNote() {
+        return lastNote;
+    }
+
+    /** The part of an edit request after the edit verb ("for something with spinach"), or the whole request. */
+    static String editClause(String request) {
+        String lower = request == null ? "" : request.toLowerCase(Locale.ROOT);
+        Matcher target = EDIT_TARGET.matcher(lower);
+        boolean dayGiven = target.find();
+        String rest;
+        if (dayGiven) {
+            rest = lower.substring(target.end());
+        } else {
+            Matcher verb = EDIT_VERB.matcher(lower);
+            if (!verb.find()) {
+                return "";
+            }
+            rest = lower.substring(verb.end());
+        }
+        int end = rest.length();
+        for (String stop : List.of(".", "\n", "\"", "?", "!")) {
+            int i = rest.indexOf(stop);
+            if (i >= 0 && i < end) {
+                end = i;
+            }
+        }
+        rest = rest.substring(0, end);
+        // only the part after "with / for / to / into" says what the new dish should be;
+        // before it is the dish being replaced ("replace the curry with pasta")
+        Matcher connector = WISH_CONNECTOR.matcher(rest);
+        if (connector.find()) {
+            return rest.substring(connector.end());
+        }
+        return dayGiven ? rest : "";
+    }
+
+    /** Ingredients of the given recipes that the text asks for (avoided foods excluded). */
+    private static Set<String> wishedIngredients(List<Recipe> recipes, String text, RequestConstraints constraints) {
+        String wish = text;
+        for (String avoided : constraints.getAvoid()) {
+            wish = wish.replace(avoided, " ");
+        }
+        Set<String> wishes = new LinkedHashSet<>();
+        for (Recipe recipe : recipes) {
+            for (RecipeIngredient ri : recipe.getIngredients()) {
+                String hit = mentionedIn(wish, ri.getName());
+                if (hit != null) {
+                    wishes.add(hit);
+                }
+            }
+        }
+        return wishes;
+    }
+
+    private static boolean uses(Recipe recipe, Set<String> wishes) {
+        for (RecipeIngredient ri : recipe.getIngredients()) {
+            for (String wish : wishes) {
+                if (mentionedIn(wish, ri.getName()) != null || ri.getName().contains(wish)) {
+                    return true;
+                }
+            }
+        }
+        // the name or steps can name it too: spaghetti is "pasta" in "Toss with pasta and parsley"
+        String text = (recipe.getName() + " " + String.join(" ", recipe.getSteps())).toLowerCase(Locale.ROOT);
+        for (String wish : wishes) {
+            if (mentionedIn(text, wish) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String whyValid(Recipe recipe, Set<String> wishes) {
+        return recipe.getName() + " is a valid choice: it has " + String.join(" and ", wishes)
+                + ", it is not already in the plan, and it passed the checks against your diet, allergies, foods to "
+                + "avoid and time limit.";
+    }
+
+    private static String ids(List<Recipe> recipes) {
+        List<String> ids = new ArrayList<>();
+        for (Recipe recipe : recipes) {
+            ids.add(recipe.getId());
+        }
+        return String.join(", ", ids);
     }
 
     // ================================================================== helpers
@@ -546,6 +707,10 @@ public class MealPlanningAgent {
     private static String cleanId(String raw) {
         return raw == null ? "" : raw.replaceAll("[^A-Za-z0-9_-]", "").toLowerCase(Locale.ROOT);
     }
+
+    private static final Pattern EDIT_VERB = Pattern.compile(
+            "\\b(?:swap|replace|change|switch|substitute|amend|redo)\\b");
+    private static final Pattern WISH_CONNECTOR = Pattern.compile("\\b(?:with|for|to|into)\\b");
 
     /**
      * The day an edit is about. A message can name other days too ("a plan starting Monday ... swap Tuesday"),

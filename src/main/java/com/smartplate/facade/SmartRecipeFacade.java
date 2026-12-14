@@ -20,6 +20,7 @@ import com.smartplate.domain.SmartPlateException;
 import com.smartplate.domain.Substitution;
 import com.smartplate.domain.UserProfile;
 import com.smartplate.plan.MealPlan;
+import com.smartplate.plan.PlannedMeal;
 import com.smartplate.service.NutritionService;
 import com.smartplate.service.RecipeRepository;
 import com.smartplate.service.ServingScaler;
@@ -208,6 +209,41 @@ public class SmartRecipeFacade {
         Command command = agent.editPlan(request, currentPlan, profile, pantry);
         commandHistory.execute(command);
         return currentPlan;
+    }
+
+    /**
+     * Takes a plan the user lists by recipe id ("Monday: r01 ...") as the current plan, after checking
+     * that every id exists and every recipe fits the profile; the undo history is cleared, so undoing a
+     * later edit returns to exactly this plan (KUMA run 09).
+     */
+    public MealPlan adoptMealPlan(Map<String, String> recipeIdByDay) {
+        if (recipeIdByDay == null || recipeIdByDay.isEmpty()) {
+            throw new SmartPlateException("No plan was given.");
+        }
+        MealPlan plan = new MealPlan();
+        List<String> problems = new ArrayList<>();
+        for (Map.Entry<String, String> entry : recipeIdByDay.entrySet()) {
+            Recipe recipe = repository.findById(entry.getValue());
+            if (recipe == null) {
+                problems.add(entry.getKey() + ": there is no recipe with id '" + entry.getValue() + "'");
+            } else {
+                plan.addMeal(new PlannedMeal(entry.getKey(), recipe, profile.getDefaultServings()));
+            }
+        }
+        if (problems.isEmpty()) {
+            problems.addAll(new ConstraintValidator().validatePlan(plan, profile).getViolations());
+        }
+        if (!problems.isEmpty()) {
+            throw new SmartPlateException("I can't use that plan as given: " + String.join("; ", problems) + ".");
+        }
+        currentPlan = plan;
+        commandHistory.clear();
+        return plan;
+    }
+
+    /** A sentence from the agent about the last request (e.g. why an edit could not use the requested food), or null. */
+    public String getLastAgentNote() {
+        return agent.getLastNote();
     }
 
     public MealPlan undoLastChange() {
