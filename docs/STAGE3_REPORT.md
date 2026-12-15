@@ -27,7 +27,7 @@ allergies, dislikes and time limit. For the evaluation it runs as
 | Purpose | Commit (branch `feat/stage3-testing`) |
 |---|---|
 | Built into `my-agent.jar` for preflight and the ten official runs (14 Dec 2026) | `b68fe75` (its source is identical to `2c7aa07`, the trace-export commit) |
-| Fixes from the official runs, retested in §5.2 | `2ea06df`, `9faeed2`, `e02107a`, `0ee9c24` |
+| Fixes from the official runs, retested in §5.2 | `2ea06df`, `9faeed2`, `e02107a`, `0ee9c24`; `16684e7` (found by the gemma4 replay) |
 | Final submitted version | the head of `feat/stage3-testing`, merged to `main` |
 
 **Environment and model.** MacBook Air (Apple silicon), Docker Desktop, the course image built from
@@ -194,10 +194,23 @@ requests SmartPlate cannot do were forced into a feature." Claude Code then wrot
   loads. The full test suite caught it at once (15 errors in one class) before anything was pushed.
 *Verification:* 176 tests pass; the ten official Cases replayed on the old and new code (§5.2).
 
+**2.6 Replaying the official Cases with the real model.**
+*Prompt:* the console output of `replay_case.py --provider ollama` for the ten official Cases,
+pasted from the developer's terminal.
+*Response (excerpt):* "Your gemma4 replay found one real failure, in run 10. gemma4 obeyed the
+case's 'Reply with a JSON object' wording and answered in JSON, and SmartPlate's parser could only
+read Monday from that."
+*How the AI's work was checked:* the diagnosis was compared with the agent trace of the official
+run 10, which shows the same JSON answer (`{"reply": "Monday: r03\nTuesday: r04 …"}`) followed by
+four "No recipe was given" violations. The exact answer was then put into a JUnit test that failed
+on the old parser. Before the fix was accepted, the 33 local KUMA cases and the Mock replays of the
+ten official Cases were run again to show that nothing else changed (K13, §5.2).
+*Verification:* 181 tests pass; 33/33 local KUMA cases; the Mock replays are unchanged.
+
 ## 3. Deterministic tests
 
 **Command:** `mvn test` (JUnit 5, offline; the Mock AI stands in for the LLM, the Gemini and Ollama
-adapters are tested against local HTTP servers). **Result (14 Dec 2026):** 176 tests in 26 test
+adapters are tested against local HTTP servers). **Result (15 Dec 2026):** 181 tests in 26 test
 classes, 0 failures, 0 errors, about 6 s.
 
 The coverage by class, test types (normal, boundary, invalid input, error handling, integration)
@@ -208,11 +221,11 @@ and every defect found and fixed with its regression test are in
 |---|---|---|
 | Request parsing (`RequestConstraints`) | 16 | days, counts, decimals, "5 vegan dinners", allergies in the request, "nothing over 30 minutes", prose that is not a food |
 | Food rules (`DietRules`, `ConstraintValidator`) | 15 | hidden allergens (tahini = sesame, pesto = tree nuts), plurals, accents |
-| Agent loop (`MealPlanningAgent`) | 27 | one revision, invented ids rejected, edit revision, shortlist relevance, the edited day, an edit keeps the requested food |
-| Evaluation session, official Cases, traces | 15 | one response per input, conversation kept, the ten official inputs offline, OTLP spans |
+| Agent loop (`MealPlanningAgent`) | 28 | one revision, invented ids rejected, edit revision, shortlist relevance, the edited day, an edit keeps the requested food, answers wrapped in JSON |
+| Evaluation session, official Cases, traces | 17 | one response per input, conversation kept, the ten official inputs offline, gemma4's JSON answer from run 10, OTLP spans |
 | Facade, CLI, JSON session, GUI panels (integration) | 37 | full workflows, error messages |
 
-Important fixes found by testing: A1–A9 (Stage 2), S1–S6 (local KUMA cases) and K1–K12 (official
+Important fixes found by testing: A1–A9 (Stage 2), S1–S6 (local KUMA cases) and K1–K13 (official
 KUMA Cases), each with a regression test.
 
 ## 4. KUMA evaluation and case analyses
@@ -486,7 +499,9 @@ K7), *output format* (K9). Our own review of the outputs found three problems th
 report: prose remembered as foods (K10); run 03's 55- and 45-minute dinners (another K1 case); and
 run 10's swap to a dish without the requested spinach (K11, *model output not checked for
 relevance*). Run 09 also showed that a plan given in the message could not be taken over (K12,
-*missing state*).
+*missing state*). Replaying the Cases with gemma4 after these fixes found one more (K13, *model
+output format*): asked by the Case to "reply with a JSON object", gemma4 wrapped its plan in JSON,
+and the parser read only Monday.
 
 | # | Before (runs) | Likely cause | Change (commit) | After, same inputs |
 |---|---|---|---|---|
@@ -502,6 +517,7 @@ relevance*). Run 09 also showed that a plan given in the message could not be ta
 | K10 | prose remembered as foods ("avoid: diet", "allergy: stated") (02, 07, 08, 10) | any words after "no" or before "allergy" were kept | words that describe the request end a food item (`e02107a`) | only real foods remembered |
 | K11 | "swap Tuesday for something with spinach" → a dish without spinach (10) | the validator checked safety only, so any safe pick was accepted | the food asked for after "with / for / to" must be in the new dish: a pick without it is rejected and revised once, then a valid recipe with it is chosen; a day that already has it is kept; the reply says why the pick is valid (`0ee9c24`) | Tuesday gets a spinach dish |
 | K12 | a plan listed in the message was ignored; "apply the swap" edited again (09) | no way to take over a plan; each edit message made a new edit | a plan listed by recipe ids is adopted after the same profile checks, differing names pointed out; "apply the swap" confirms the swap already made (`0ee9c24`) | listed plan → one swap → undo to it exactly |
+| K13 | gemma4 replay: the plan was answered as `{"reply": "Monday: r03\nTuesday: r04 …"}`, only Monday was read and the plan failed twice; the plan made for the next swap had 7 dinners, not 5 (10) | the parser read plain "Day: id" lines only and the user's format request reached the model; a failed request's dinner count was not remembered | answers in JSON, code blocks or with escaped line breaks become plain lines before parsing; the system prompt asks for plain lines whatever the request says; the dinner count of a plan request is remembered (`16684e7`) | the same answer gives the 5-day plan at once; a later plan keeps 5 dinners |
 
 **Retest method.** Each of the ten official Cases was replayed, input by input in one session, on
 the code the official runs used (`b68fe75`) and on the fixed code, with the Mock AI so that the
