@@ -136,11 +136,14 @@ The instructions name Codex; the professor confirmed that Claude Code may be use
 code and documents in this stage were produced with Claude Code (the model is named in §5.1 of
 the Stage 2 report). The author gave the instructions and course files, ran everything that needed
 their machine (Docker, Ollama, the KUMA key), and reviewed every change on the branch before
-merging. Representative interactions:
+merging. Representative interactions follow. Each *Prompt* is a summary of the author's request
+in formal wording; each *Response* is quoted from Claude Code's reply, shortened where marked
+with "…".
 
 **2.1 Reading the project and the instructions.**
-*Prompt:* "here are stag3 instructions" (with the Stage 3 PDF, Dockerfile, `evaluate.py`,
-`java_session.py`, `check_kuma.py`).
+*Prompt:* The author provided the Stage 3 instructions together with the course files supplied by
+the professor (the Dockerfile, `evaluate.py`, `java_session.py` and `check_kuma.py`) and asked how
+the project should proceed.
 *Response (excerpt):* "A new entry point. `java -jar my-agent.jar --eval-session` must keep one
 session per case and answer each JSON line `{"id", "input", "otlp"}` with exactly one line
 `{"id", "output", "telemetry_export_ok"}`. It must answer within 120 seconds … KUMA sends
@@ -150,7 +153,8 @@ is for." It also pointed out that the `--json` session built earlier already kep
 confirmed with the professor that Claude Code may replace Codex before asking for the integration.
 
 **2.2 Integrating the agent.**
-*Prompt:* "its fine, prof said claude is fine" (go-ahead for the integration).
+*Prompt:* The author confirmed that the professor had approved Claude Code in place of Codex and
+asked for the integration to proceed.
 *Response (excerpt):* "`java -jar my-agent.jar --eval-session`: the evaluation entry point. It speaks
 exactly the protocol in the course's `java_session.py` … I ran it through the course's own
 `java_session.py`, unchanged: a plan, then 'swap Tuesday…', 'undo that' and 'what's the nutrition
@@ -160,8 +164,9 @@ plan?" to a *new* plan; the routing test found it and it was fixed before the co
 finally the author's preflight in the course image with gemma4 (§1).
 
 **2.3 Trace evidence.**
-*Prompt:* the course's `EvalMain.java`, `EvalTrace.java`, `ModelMessageBridge.java`,
-`DemoCalculator.java` and `pom.xml` ("thats all i got from prof").
+*Prompt:* The author provided the remaining template files supplied by the professor
+(`EvalMain.java`, `EvalTrace.java`, `ModelMessageBridge.java`, `DemoCalculator.java` and `pom.xml`)
+and stated that these were all the files the professor had given.
 *Response (excerpt):* "SmartPlate doesn't use OpenAI, so I'll create the same spans myself around
 the real steps … To keep the layers clean, the agent will only know a small `AgentTracer`
 interface." Running a Case through KUMA 0.3.10's own OTLP receiver exposed two problems that were
@@ -172,14 +177,16 @@ allowlist were dropped (`trace_attribute_not_allowlisted`, fixed by removing the
 and all ten official runs reported `Trace reasons: []` and 0 evidence gaps for all 30 inputs.
 
 **2.4 Finding and fixing defects with tests.**
-*Prompt:* "use whats in the project instructions and finish stage 3".
+*Prompt:* Before the Stage 3 instructions were released, the author asked for Stage 3 to be
+completed according to the general project instructions.
 *Response:* ran the 33 local KUMA cases, analysed the 8 failures, fixed six defects (S1–S6, §5.1) in
 separate commits, each with a regression test, and retested (25/33 → 33/33 offline).
 *Review:* the author read each fix on the branch; the fixes are small and each has its own test.
 
 **2.5 Fixing what the official Judge found.**
-*Prompt:* "lets follow the project and the stage requirements and install docker and then do
-everything", then "done. pushed" (the ten official runs).
+*Prompt:* The author asked for the work to follow the project and Stage 3 requirements exactly,
+including the Docker workflow, and later reported that the ten official runs had been pushed to the
+repository.
 *Response (excerpt):* "Every Judge finding comes from one of a few causes: 'nothing over 30 minutes'
 was not read as a time limit, the limit was not remembered, quoted text steered the routing, and
 requests SmartPlate cannot do were forced into a feature." Claude Code then wrote
@@ -195,8 +202,8 @@ requests SmartPlate cannot do were forced into a feature." Claude Code then wrot
 *Verification:* 176 tests pass; the ten official Cases replayed on the old and new code (§5.2).
 
 **2.6 Replaying the official Cases with the real model.**
-*Prompt:* the console output of `replay_case.py --provider ollama` for the ten official Cases,
-pasted from the developer's terminal.
+*Prompt:* The author provided the console output of replaying the ten official Cases with gemma4
+(`replay_case.py --provider ollama`).
 *Response (excerpt):* "Your gemma4 replay found one real failure, in run 10. gemma4 obeyed the
 case's 'Reply with a JSON object' wording and answered in JSON, and SmartPlate's parser could only
 read Monday from that."
