@@ -23,7 +23,12 @@ public final class DietRules {
 
     /** Allergy/avoid terms that stand for a whole group of ingredients. */
     private static final Map<String, Set<String>> GROUP_NAMES = Map.of(
-            "nut", Set.of("almond", "cashew", "walnut", "pecan", "peanut", "hazelnut", "pistachio", "pesto"),
+            "nut", Set.of("almond", "cashew", "walnut", "pecan", "peanut", "hazelnut", "pistachio", "macadamia",
+                    "pine nut", "pesto"),
+            // tree nuts exclude peanuts (a legume); classic pesto is made with pine nuts
+            "tree nut", Set.of("almond", "cashew", "walnut", "pecan", "hazelnut", "pistachio", "macadamia",
+                    "pine nut", "pesto"),
+            "sesame", Set.of("sesame", "tahini"),
             "gluten", Set.of("pasta", "flour", "bread", "flour tortilla", "soy sauce", "egg noodle", "couscous",
                     "breadcrumb", "pita", "spaghetti", "bulgur", "ramen", "dough", "gnocchi", "flatbread"),
             "shellfish", Set.of("shrimp", "prawn", "crab", "lobster", "mussel", "scallop"),
@@ -31,6 +36,13 @@ public final class DietRules {
             "soy", Set.of("soy sauce", "tofu", "edamame", "soy milk", "tempeh"),
             "egg", Set.of("egg"),
             "dairy", Set.of());
+
+    /** Other words people use for a group: "lactose" intolerance means dairy, "wheat" means gluten. */
+    private static final Map<String, String> ALIASES = Map.of(
+            "lactose", "dairy",
+            "wheat", "gluten",
+            "tree-nut", "tree nut",
+            "sesame seed", "sesame");
 
     /** Groups that also match by ingredient category. */
     private static final Map<String, String> GROUP_CATEGORY = Map.of(
@@ -81,6 +93,7 @@ public final class DietRules {
      */
     public static boolean matches(Ingredient ingredient, String term) {
         String stem = singular(term);
+        stem = ALIASES.getOrDefault(stem, stem);
         if (stem.isEmpty()) {
             return false;
         }

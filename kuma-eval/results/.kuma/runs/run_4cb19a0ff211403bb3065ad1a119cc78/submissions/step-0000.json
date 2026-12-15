@@ -1,0 +1,764 @@
+{
+  "input_id": "step-1",
+  "status": "completed",
+  "output": {
+    "reply": "Here is your 7-day dinner plan, checked against your preferences (no diet) and the limits in your request:\n- Monday: Vegetable Fried Rice (r01, 2 servings, 20 min)\n- Tuesday: Chickpea Spinach Curry (r02, 2 servings, 30 min)\n- Wednesday: Greek Salad with Chickpeas (r12, 2 servings, 10 min)\n- Thursday: Beef and Broccoli (r21, 2 servings, 30 min)\n- Friday: Teriyaki Salmon Rice Bowl (r24, 2 servings, 25 min)\n- Saturday: Chicken Stir-Fry (r04, 2 servings, 25 min)\n- Sunday: Chicken Fajita Bowl (r29, 2 servings, 30 min)",
+    "ok": true,
+    "intent": "plan",
+    "model": "Ollama (gemma4:e4b)",
+    "remembered_preferences": [],
+    "profile": {
+      "diets": [],
+      "allergies": [],
+      "dislikes": [],
+      "maxTime": 60,
+      "servings": 2
+    },
+    "plan": [
+      {
+        "id": "r01",
+        "name": "Vegetable Fried Rice",
+        "time": 20,
+        "tags": [
+          "vegetarian",
+          "dairy-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "egg",
+            "category": "egg"
+          },
+          {
+            "name": "frozen peas",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          },
+          {
+            "name": "green onion",
+            "category": "vegetable"
+          }
+        ],
+        "day": "Monday",
+        "servings": 2
+      },
+      {
+        "id": "r02",
+        "name": "Chickpea Spinach Curry",
+        "time": 30,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "gluten-free",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "spinach",
+            "category": "vegetable"
+          },
+          {
+            "name": "onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "coconut milk",
+            "category": "other"
+          },
+          {
+            "name": "curry powder",
+            "category": "spice"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          }
+        ],
+        "day": "Tuesday",
+        "servings": 2
+      },
+      {
+        "id": "r12",
+        "name": "Greek Salad with Chickpeas",
+        "time": 10,
+        "tags": [
+          "vegetarian",
+          "gluten-free",
+          "quick",
+          "no-cook"
+        ],
+        "ingredients": [
+          {
+            "name": "cucumber",
+            "category": "vegetable"
+          },
+          {
+            "name": "tomato",
+            "category": "vegetable"
+          },
+          {
+            "name": "red onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "feta cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "olives",
+            "category": "vegetable"
+          },
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Wednesday",
+        "servings": 2
+      },
+      {
+        "id": "r21",
+        "name": "Beef and Broccoli",
+        "time": 30,
+        "tags": [
+          "dairy-free",
+          "high-protein"
+        ],
+        "ingredients": [
+          {
+            "name": "beef sirloin",
+            "category": "meat"
+          },
+          {
+            "name": "broccoli",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "ginger",
+            "category": "spice"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          }
+        ],
+        "day": "Thursday",
+        "servings": 2
+      },
+      {
+        "id": "r24",
+        "name": "Teriyaki Salmon Rice Bowl",
+        "time": 25,
+        "tags": [
+          "pescatarian",
+          "dairy-free",
+          "high-protein"
+        ],
+        "ingredients": [
+          {
+            "name": "salmon",
+            "category": "seafood"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "honey",
+            "category": "sweetener"
+          },
+          {
+            "name": "edamame",
+            "category": "legume"
+          },
+          {
+            "name": "cucumber",
+            "category": "vegetable"
+          }
+        ],
+        "day": "Friday",
+        "servings": 2
+      },
+      {
+        "id": "r04",
+        "name": "Chicken Stir-Fry",
+        "time": 25,
+        "tags": [
+          "dairy-free",
+          "high-protein"
+        ],
+        "ingredients": [
+          {
+            "name": "chicken breast",
+            "category": "meat"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "broccoli",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Saturday",
+        "servings": 2
+      },
+      {
+        "id": "r29",
+        "name": "Chicken Fajita Bowl",
+        "time": 30,
+        "tags": [
+          "gluten-free",
+          "high-protein"
+        ],
+        "ingredients": [
+          {
+            "name": "chicken breast",
+            "category": "meat"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "salsa",
+            "category": "condiment"
+          },
+          {
+            "name": "sour cream",
+            "category": "dairy"
+          },
+          {
+            "name": "fajita seasoning",
+            "category": "spice"
+          }
+        ],
+        "day": "Sunday",
+        "servings": 2
+      }
+    ],
+    "agent_trace": [
+      "Request: \"The user's current meal plan is:\nMonday: r01 (Tomato Basil Pasta)\nTuesday: r07 (Chicken Stir-Fry)\nWednesday: r12 (Lentil Soup)\nThursday: r19 (Beef Tacos)\nFriday: r25 (Salmon with Rice)\n\nThe user says: \"Swap Tuesday for something with spinach.\"\n\nBefore applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice.\" (constraints from request: none)",
+      "Planning 7 dinners (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday), 2 servings each.",
+      "Retrieved 30 recipes from the repository.",
+      "Request asks for rice, spinach, lentils, salmon, tomatoes, tomato, pasta, basil, beef: 21 recipe(s) using it moved to the front of the shortlist.",
+      "Strategy 'pantry-first' shortlisted 15 candidate(s).",
+      "Asking Ollama (gemma4:e4b).",
+      "AI answered: Monday: r01 Tuesday: r02 Wednesday: r12 Thursday: r21 Friday: r24 Saturday: r04 Sunday: r29",
+      "  Monday -> Vegetable Fried Rice (r01)",
+      "  Tuesday -> Chickpea Spinach Curry (r02)",
+      "  Wednesday -> Greek Salad with Chickpeas (r12)",
+      "  Thursday -> Beef and Broccoli (r21)",
+      "  Friday -> Teriyaki Salmon Rice Bowl (r24)",
+      "  Saturday -> Chicken Stir-Fry (r04)",
+      "  Sunday -> Chicken Fajita Bowl (r29)",
+      "Validation (attempt 1): plan is valid",
+      "Returning the validated 7-day plan."
+    ]
+  },
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_4cb19a0ff211403bb3065ad1a119cc78",
+      "case_id": "case_1d237bf8dee748afaf67e6f8e47b1abe",
+      "input_id": "step-1",
+      "spans": [
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "4b760b577157e9d2",
+          "parent_span_id": null,
+          "name": "invoke_agent SmartPlate",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302501658172,
+          "end_time_unix_nano": 1797282315889671595,
+          "duration_nano": 13388013423,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "020fccb04caea5ff",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool remember_preferences",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302505866005,
+          "end_time_unix_nano": 1797282302512962714,
+          "duration_nano": 7096709,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "remember_preferences",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "The user's current meal plan is:\nMonday: r01 (Tomato Basil Pasta)\nTuesday: r07 (Chicken Stir-Fry)\nWednesday: r12 (Lentil Soup)\nThursday: r19 (Beef Tacos)\nFriday: r25 (Salmon with Rice)\n\nThe user says: \"Swap Tuesday for something with spinach.\"\n\nBefore applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice."
+            },
+            "gen_ai.tool.call.result": {
+              "added": [],
+              "profile": "no diet; max 60 min"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "21bd2d5e9010fc69",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool select_feature",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302513722172,
+          "end_time_unix_nano": 1797282302513911255,
+          "duration_nano": 189083,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "select_feature",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "The user's current meal plan is:\nMonday: r01 (Tomato Basil Pasta)\nTuesday: r07 (Chicken Stir-Fry)\nWednesday: r12 (Lentil Soup)\nThursday: r19 (Beef Tacos)\nFriday: r25 (Salmon with Rice)\n\nThe user says: \"Swap Tuesday for something with spinach.\"\n\nBefore applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice.",
+              "plan_exists": false
+            },
+            "gen_ai.tool.call.result": {
+              "feature": "plan"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "2ed142c1bfc88a64",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool parse_request",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302514092547,
+          "end_time_unix_nano": 1797282302514553380,
+          "duration_nano": 460833,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "parse_request",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "request": "The user's current meal plan is:\nMonday: r01 (Tomato Basil Pasta)\nTuesday: r07 (Chicken Stir-Fry)\nWednesday: r12 (Lentil Soup)\nThursday: r19 (Beef Tacos)\nFriday: r25 (Salmon with Rice)\n\nThe user says: \"Swap Tuesday for something with spinach.\"\n\nBefore applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice."
+            },
+            "gen_ai.tool.call.result": {
+              "constraints": "none"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "e1aea8fa789b0cc5",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool retrieve_recipes",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302517407714,
+          "end_time_unix_nano": 1797282302518190880,
+          "duration_nano": 783166,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "retrieve_recipes",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "source": "RecipeRepository"
+            },
+            "gen_ai.tool.call.result": {
+              "count": 30
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "dae5f0dd7cc7f6cb",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool shortlist_candidates",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302524296797,
+          "end_time_unix_nano": 1797282302524306130,
+          "duration_nano": 9333,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "shortlist_candidates",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "strategy": "pantry-first",
+              "max": 15
+            },
+            "gen_ai.tool.call.result": {
+              "candidate_ids": [
+                "r01",
+                "r04",
+                "r02",
+                "r21",
+                "r30",
+                "r27",
+                "r11",
+                "r07",
+                "r24",
+                "r29",
+                "r09",
+                "r14",
+                "r12",
+                "r13",
+                "r20"
+              ]
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "3adf1326a249d2c0",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "chat Ollama (gemma4:e4b)",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1797282302526772714,
+          "end_time_unix_nano": 1797282315883182345,
+          "duration_nano": 13356409631,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "user",
+                  "content": "TASK: PLAN\nREQUEST: The user's current meal plan is: Monday: r01 (Tomato Basil Pasta) Tuesday: r07 (Chicken Stir-Fry) Wednesday: r12 (Lentil Soup) Thursday: r19 (Beef Tacos) Friday: r25 (Salmon with Rice)  The user says: \"Swap Tuesday for something with spinach.\"  Before applying the swap, create a snapshot of the current plan. Then identify the recipe you would use for Tuesday and explain why it is a valid choice.\nDIET: none\nAVOID: none\nMAX_TIME: 60\nEXCLUDE: none\nCANDIDATES:\n- r01 | Vegetable Fried Rice | 20 min | tags: vegetarian, dairy-free, quick | ingredients: rice, egg, frozen peas, carrot, soy sauce, vegetable oil, green onion\n- r04 | Chicken Stir-Fry | 25 min | tags: dairy-free, high-protein | ingredients: chicken breast, bell pepper, broccoli, soy sauce, garlic, rice, vegetable oil\n- r02 | Chickpea Spinach Curry | 30 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: chickpeas, spinach, onion, garlic, coconut milk, curry powder, rice\n- r21 | Beef and Broccoli | 30 min | tags: dairy-free, high-protein | ingredients: beef sirloin, broccoli, soy sauce, garlic, ginger, rice\n- r30 | Coconut Lentil Dal | 35 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: red lentils, coconut milk, onion, garlic, ginger, turmeric, rice\n- r27 | Garlic Butter Shrimp with Rice | 15 min | tags: pescatarian, gluten-free, quick, high-protein | ingredients: shrimp, butter, garlic, rice, parsley, lemon\n- r11 | Tofu Veggie Stir-Fry | 20 min | tags: vegan, vegetarian, dairy-free | ingredients: tofu, broccoli, bell pepper, carrot, soy sauce, rice, vegetable oil\n- r07 | Baked Salmon with Asparagus | 25 min | tags: pescatarian, gluten-free, dairy-free, high-protein | ingredients: salmon, asparagus, lemon, olive oil, garlic\n- r24 | Teriyaki Salmon Rice Bowl | 25 min | tags: pescatarian, dairy-free, high-protein | ingredients: salmon, rice, soy sauce, honey, edamame, cucumber\n- r29 | Chicken Fajita Bowl | 30 min | tags: gluten-free, high-protein | ingredients: chicken breast, bell pepper, onion, rice, salsa, sour cream, fajita seasoning\n- r09 | Lentil Soup | 40 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: lentils, carrot, celery, onion, canned tomatoes, vegetable broth, cumin\n- r14 | Turkey Chili | 50 min | tags: gluten-free, dairy-free, high-protein | ingredients: ground turkey, kidney beans, canned tomatoes, onion, bell pepper, chili powder\n- r12 | Greek Salad with Chickpeas | 10 min | tags: vegetarian, gluten-free, quick, no-cook | ingredients: cucumber, tomato, red onion, feta cheese, olives, chickpeas, olive oil\n- r13 | Spinach and Cheese Omelette | 10 min | tags: vegetarian, gluten-free, quick | ingredients: egg, spinach, cheddar cheese, milk, butter\n- r20 | Caprese Pasta Salad | 15 min | tags: vegetarian, quick | ingredients: penne pasta, cherry tomatoes, mozzarella, basil, olive oil\nDAYS: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday\nRESPONSE_FORMAT: one line per day, '<Day>: <id>', for exactly these days: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Prefer a different recipe each day."
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "Monday: r01\nTuesday: r02\nWednesday: r12\nThursday: r21\nFriday: r24\nSaturday: r04\nSunday: r29"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.request.model": "Ollama (gemma4:e4b)",
+            "gen_ai.response.model": "Ollama (gemma4:e4b)"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ca536844e1cef478a5880efb0b98bb8c",
+          "span_id": "01c65269fbdb837e",
+          "parent_span_id": "4b760b577157e9d2",
+          "name": "execute_tool validate_plan",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797282315886991720,
+          "end_time_unix_nano": 1797282315887016928,
+          "duration_nano": 25208,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "validate_plan",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "attempt": 1,
+              "days": {
+                "Monday": "r01",
+                "Tuesday": "r02",
+                "Wednesday": "r12",
+                "Thursday": "r21",
+                "Friday": "r24",
+                "Saturday": "r04",
+                "Sunday": "r29"
+              }
+            },
+            "gen_ai.tool.call.result": {
+              "valid": true,
+              "violations": []
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 8,
+      "retained_spans": 8,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_4cb19a0ff211403bb3065ad1a119cc78",
+      "input_id": "step-1",
+      "step_id": "step-1",
+      "submission_id": "submission-f47840057b0307cf1eed274fd572fd21",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "7ba8ac498150e3298b00553ce54fa06e299a45ab3a705ee46c879765a5449fe2",
+          "size_bytes": 11338,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "63bbde45ddec4a9674d1d66825dda0983b0b5c6b3bc17a6d681e3eaaad4eac49"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

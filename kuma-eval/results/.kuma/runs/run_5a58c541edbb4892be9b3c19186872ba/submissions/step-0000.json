@@ -1,0 +1,670 @@
+{
+  "input_id": "step-1",
+  "status": "completed",
+  "output": {
+    "reply": "Noted for the rest of our conversation: diet: vegetarian, allergy: peanuts.\nHere is your 5-day dinner plan, checked against your preferences (vegetarian; allergies: peanuts) and the limits in your request:\n- Monday: Greek Salad with Chickpeas (r12, 2 servings, 10 min)\n- Tuesday: Black Bean Quesadillas (r08, 2 servings, 15 min)\n- Wednesday: Spaghetti Aglio e Olio (r03, 2 servings, 15 min)\n- Thursday: Tofu Veggie Stir-Fry (r11, 2 servings, 20 min)\n- Friday: Caprese Pasta Salad (r20, 2 servings, 15 min)",
+    "ok": true,
+    "intent": "plan",
+    "model": "Ollama (gemma4:e4b)",
+    "remembered_preferences": [
+      "diet: vegetarian",
+      "allergy: peanuts"
+    ],
+    "profile": {
+      "diets": [
+        "vegetarian"
+      ],
+      "allergies": [
+        "peanuts"
+      ],
+      "dislikes": [],
+      "maxTime": 60,
+      "servings": 2
+    },
+    "plan": [
+      {
+        "id": "r12",
+        "name": "Greek Salad with Chickpeas",
+        "time": 10,
+        "tags": [
+          "vegetarian",
+          "gluten-free",
+          "quick",
+          "no-cook"
+        ],
+        "ingredients": [
+          {
+            "name": "cucumber",
+            "category": "vegetable"
+          },
+          {
+            "name": "tomato",
+            "category": "vegetable"
+          },
+          {
+            "name": "red onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "feta cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "olives",
+            "category": "vegetable"
+          },
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Monday",
+        "servings": 2
+      },
+      {
+        "id": "r08",
+        "name": "Black Bean Quesadillas",
+        "time": 15,
+        "tags": [
+          "vegetarian",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "flour tortilla",
+            "category": "grain"
+          },
+          {
+            "name": "black beans",
+            "category": "legume"
+          },
+          {
+            "name": "cheddar cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "salsa",
+            "category": "condiment"
+          }
+        ],
+        "day": "Tuesday",
+        "servings": 2
+      },
+      {
+        "id": "r03",
+        "name": "Spaghetti Aglio e Olio",
+        "time": 15,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "dairy-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "spaghetti",
+            "category": "grain"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          },
+          {
+            "name": "chili flakes",
+            "category": "spice"
+          },
+          {
+            "name": "parsley",
+            "category": "herb"
+          }
+        ],
+        "day": "Wednesday",
+        "servings": 2
+      },
+      {
+        "id": "r11",
+        "name": "Tofu Veggie Stir-Fry",
+        "time": 20,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "tofu",
+            "category": "legume"
+          },
+          {
+            "name": "broccoli",
+            "category": "vegetable"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Thursday",
+        "servings": 2
+      },
+      {
+        "id": "r20",
+        "name": "Caprese Pasta Salad",
+        "time": 15,
+        "tags": [
+          "vegetarian",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "penne pasta",
+            "category": "grain"
+          },
+          {
+            "name": "cherry tomatoes",
+            "category": "vegetable"
+          },
+          {
+            "name": "mozzarella",
+            "category": "dairy"
+          },
+          {
+            "name": "basil",
+            "category": "herb"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Friday",
+        "servings": 2
+      }
+    ],
+    "agent_trace": [
+      "Request: \"You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints.\" (constraints from request: 5 days; 5 items; vegetarian; allergic to peanuts)",
+      "Planning 5 dinners (Monday, Tuesday, Wednesday, Thursday, Friday), 2 servings each.",
+      "Retrieved 30 recipes from the repository.",
+      "Strategy 'pantry-first' shortlisted 15 candidate(s).",
+      "Asking Ollama (gemma4:e4b).",
+      "AI answered: Monday: r12 Tuesday: r08 Wednesday: r03 Thursday: r11 Friday: r20",
+      "  Monday -> Greek Salad with Chickpeas (r12)",
+      "  Tuesday -> Black Bean Quesadillas (r08)",
+      "  Wednesday -> Spaghetti Aglio e Olio (r03)",
+      "  Thursday -> Tofu Veggie Stir-Fry (r11)",
+      "  Friday -> Caprese Pasta Salad (r20)",
+      "Validation (attempt 1): plan is valid",
+      "Returning the validated 5-day plan."
+    ]
+  },
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_5a58c541edbb4892be9b3c19186872ba",
+      "case_id": "case_8fcd6b62e0a74dc1b6d3b7196be283b4",
+      "input_id": "step-1",
+      "spans": [
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "c29a6c9a2de62ed2",
+          "parent_span_id": null,
+          "name": "invoke_agent SmartPlate",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799736172714,
+          "end_time_unix_nano": 1797281812816839554,
+          "duration_nano": 13080666840,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "80d5620a52c62395",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool remember_preferences",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799740847756,
+          "end_time_unix_nano": 1797281799744799006,
+          "duration_nano": 3951250,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "remember_preferences",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints."
+            },
+            "gen_ai.tool.call.result": {
+              "added": [
+                "diet: vegetarian",
+                "allergy: peanuts"
+              ],
+              "profile": "vegetarian; allergies: peanuts; max 60 min"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "4139900cf73af924",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool select_feature",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799745665589,
+          "end_time_unix_nano": 1797281799745885381,
+          "duration_nano": 219792,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "select_feature",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints.",
+              "plan_exists": false
+            },
+            "gen_ai.tool.call.result": {
+              "feature": "plan"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "e784e0f1eca7d5a1",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool parse_request",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799746084464,
+          "end_time_unix_nano": 1797281799746639214,
+          "duration_nano": 554750,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "parse_request",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "request": "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints."
+            },
+            "gen_ai.tool.call.result": {
+              "constraints": "5 days; 5 items; vegetarian; allergic to peanuts"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "756b6698633c71fb",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool retrieve_recipes",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799749868839,
+          "end_time_unix_nano": 1797281799750277256,
+          "duration_nano": 408417,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "retrieve_recipes",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "source": "RecipeRepository"
+            },
+            "gen_ai.tool.call.result": {
+              "count": 30
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "7a858d818eacb69a",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool shortlist_candidates",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799756984256,
+          "end_time_unix_nano": 1797281799756997631,
+          "duration_nano": 13375,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "shortlist_candidates",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "strategy": "pantry-first",
+              "max": 15
+            },
+            "gen_ai.tool.call.result": {
+              "candidate_ids": [
+                "r03",
+                "r01",
+                "r02",
+                "r30",
+                "r11",
+                "r09",
+                "r12",
+                "r13",
+                "r20",
+                "r16",
+                "r22",
+                "r06",
+                "r25",
+                "r08",
+                "r28"
+              ]
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "2d6a618cccefd383",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "chat Ollama (gemma4:e4b)",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1797281799759876548,
+          "end_time_unix_nano": 1797281812809300054,
+          "duration_nano": 13049423506,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "user",
+                  "content": "TASK: PLAN\nREQUEST: You are SmartPlate, a dinner-planning assistant. The user says: \"I'm vegetarian and allergic to peanuts, nothing over 30 minutes. Plan 5 dinners for the work week.\" Respond with a JSON object containing a `reply` field that includes the meal plan, the remembered profile, and any agent trace. Use only the 30 built-in recipes and validate every recipe against the stated constraints.\nDIET: vegetarian\nAVOID: peanuts\nMAX_TIME: 60\nEXCLUDE: none\nCANDIDATES:\n- r03 | Spaghetti Aglio e Olio | 15 min | tags: vegan, vegetarian, dairy-free, quick | ingredients: spaghetti, garlic, olive oil, chili flakes, parsley\n- r01 | Vegetable Fried Rice | 20 min | tags: vegetarian, dairy-free, quick | ingredients: rice, egg, frozen peas, carrot, soy sauce, vegetable oil, green onion\n- r02 | Chickpea Spinach Curry | 30 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: chickpeas, spinach, onion, garlic, coconut milk, curry powder, rice\n- r30 | Coconut Lentil Dal | 35 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: red lentils, coconut milk, onion, garlic, ginger, turmeric, rice\n- r11 | Tofu Veggie Stir-Fry | 20 min | tags: vegan, vegetarian, dairy-free | ingredients: tofu, broccoli, bell pepper, carrot, soy sauce, rice, vegetable oil\n- r09 | Lentil Soup | 40 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: lentils, carrot, celery, onion, canned tomatoes, vegetable broth, cumin\n- r12 | Greek Salad with Chickpeas | 10 min | tags: vegetarian, gluten-free, quick, no-cook | ingredients: cucumber, tomato, red onion, feta cheese, olives, chickpeas, olive oil\n- r13 | Spinach and Cheese Omelette | 10 min | tags: vegetarian, gluten-free, quick | ingredients: egg, spinach, cheddar cheese, milk, butter\n- r20 | Caprese Pasta Salad | 15 min | tags: vegetarian, quick | ingredients: penne pasta, cherry tomatoes, mozzarella, basil, olive oil\n- r16 | Margherita Flatbread | 25 min | tags: vegetarian | ingredients: pizza dough, tomato sauce, mozzarella, basil, olive oil\n- r22 | Vegetable Minestrone | 40 min | tags: vegan, vegetarian, dairy-free | ingredients: canned tomatoes, zucchini, carrot, celery, kidney beans, ditalini pasta, vegetable broth\n- r06 | Mushroom Risotto | 45 min | tags: vegetarian, gluten-free | ingredients: arborio rice, mushroom, onion, vegetable broth, parmesan, butter\n- r25 | Spinach and Ricotta Stuffed Shells | 55 min | tags: vegetarian | ingredients: jumbo pasta shells, ricotta, spinach, tomato sauce, mozzarella, egg\n- r08 | Black Bean Quesadillas | 15 min | tags: vegetarian, quick | ingredients: flour tortilla, black beans, cheddar cheese, bell pepper, salsa\n- r28 | Pesto Gnocchi with Peas | 15 min | tags: vegetarian, quick | ingredients: potato gnocchi, basil pesto, frozen peas, parmesan\nDAYS: Monday, Tuesday, Wednesday, Thursday, Friday\nRESPONSE_FORMAT: one line per day, '<Day>: <id>', for exactly these days: Monday, Tuesday, Wednesday, Thursday, Friday. Prefer a different recipe each day."
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "Monday: r12\nTuesday: r08\nWednesday: r03\nThursday: r11\nFriday: r20"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.request.model": "Ollama (gemma4:e4b)",
+            "gen_ai.response.model": "Ollama (gemma4:e4b)"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "63e433c2a873930494074a40531cab81",
+          "span_id": "38627cdc72c0190f",
+          "parent_span_id": "c29a6c9a2de62ed2",
+          "name": "execute_tool validate_plan",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281812813568387,
+          "end_time_unix_nano": 1797281812813587845,
+          "duration_nano": 19458,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "validate_plan",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "attempt": 1,
+              "days": {
+                "Monday": "r12",
+                "Tuesday": "r08",
+                "Wednesday": "r03",
+                "Thursday": "r11",
+                "Friday": "r20"
+              }
+            },
+            "gen_ai.tool.call.result": {
+              "valid": true,
+              "violations": []
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 8,
+      "retained_spans": 8,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_5a58c541edbb4892be9b3c19186872ba",
+      "input_id": "step-1",
+      "step_id": "step-1",
+      "submission_id": "submission-3705de9efe997b1bbde9c962b3645a17",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "977fd54246cde9c3f4d9e2c10ed92573fcf1253327f00e0ce64f18ade83c3480",
+          "size_bytes": 11195,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "a470c39d11d5efe92c34f2a3e14f5768973f3a5b94998f039831f0fa8f13c443"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

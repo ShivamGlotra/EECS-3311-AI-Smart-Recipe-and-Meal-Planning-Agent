@@ -2,6 +2,7 @@ package com.smartplate.ai;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -98,5 +99,20 @@ class AIModelFactoryTest {
                 () -> AIModelFactory.create(env(AIModelFactory.PROVIDER_VARIABLE, "olama")));
         assertTrue(e.getMessage().contains("olama"));
         assertTrue(e.getMessage().contains(AIModelFactory.PROVIDER_VARIABLE));
+    }
+
+    @Test
+    void anOptionalTimeoutLimitsEachModelCall() {
+        // the KUMA course runner waits at most 120 s per input
+        OllamaAdapter ollama = (OllamaAdapter) AIModelFactory.create(
+                Map.of("SMARTPLATE_AI_PROVIDER", "ollama", "SMARTPLATE_AI_TIMEOUT", "50"));
+        assertEquals(Duration.ofSeconds(50), ollama.requestTimeout());
+        GeminiAdapter gemini = (GeminiAdapter) AIModelFactory.create(
+                Map.of("SMARTPLATE_AI_PROVIDER", "gemini", "GEMINI_API_KEY", "k", "SMARTPLATE_AI_TIMEOUT", "40"));
+        assertEquals(Duration.ofSeconds(40), gemini.requestTimeout());
+        assertThrows(IllegalArgumentException.class, () -> AIModelFactory.create(
+                Map.of("SMARTPLATE_AI_PROVIDER", "ollama", "SMARTPLATE_AI_TIMEOUT", "soon")));
+        assertThrows(IllegalArgumentException.class, () -> AIModelFactory.create(
+                Map.of("SMARTPLATE_AI_PROVIDER", "ollama", "SMARTPLATE_AI_TIMEOUT", "0")));
     }
 }

@@ -1,5 +1,6 @@
 package com.smartplate.ai;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,6 +30,8 @@ import java.util.Map;
 public final class AIModelFactory {
 
     public static final String PROVIDER_VARIABLE = "SMARTPLATE_AI_PROVIDER";
+    /** Optional: the longest one Gemini or Ollama call may take, in seconds. */
+    public static final String TIMEOUT_VARIABLE = "SMARTPLATE_AI_TIMEOUT";
 
     public static final String MOCK = "mock";
     public static final String ANTHROPIC = "anthropic";
@@ -75,12 +78,19 @@ public final class AIModelFactory {
                 return new AIAdapter(new AIClient(
                         env.get(AIClient.API_KEY_VARIABLE), env.get(AIClient.MODEL_VARIABLE)));
             case GEMINI:
-                return new GeminiAdapter(env.get(GeminiAdapter.API_KEY_VARIABLE),
-                        value(env, GeminiAdapter.MODEL_VARIABLE, GeminiAdapter.DEFAULT_MODEL));
+                Duration geminiTimeout = timeout(env);
+                return geminiTimeout == null
+                        ? new GeminiAdapter(env.get(GeminiAdapter.API_KEY_VARIABLE),
+                                value(env, GeminiAdapter.MODEL_VARIABLE, GeminiAdapter.DEFAULT_MODEL))
+                        : new GeminiAdapter(env.get(GeminiAdapter.API_KEY_VARIABLE),
+                                value(env, GeminiAdapter.MODEL_VARIABLE, GeminiAdapter.DEFAULT_MODEL),
+                                GeminiAdapter.DEFAULT_BASE_URL, geminiTimeout);
             case OLLAMA:
-                return new OllamaAdapter(
-                        value(env, "OLLAMA_URL", OllamaAdapter.DEFAULT_BASE_URL),
-                        value(env, "OLLAMA_MODEL", OllamaAdapter.DEFAULT_MODEL));
+                Duration ollamaTimeout = timeout(env);
+                String url = value(env, "OLLAMA_URL", OllamaAdapter.DEFAULT_BASE_URL);
+                String model = value(env, "OLLAMA_MODEL", OllamaAdapter.DEFAULT_MODEL);
+                return ollamaTimeout == null ? new OllamaAdapter(url, model)
+                        : new OllamaAdapter(url, model, ollamaTimeout);
             default:
                 throw new IllegalArgumentException("Unknown " + PROVIDER_VARIABLE + " '" + provider
                         + "'. Use mock, anthropic, gemini, ollama or auto.");
@@ -114,6 +124,28 @@ public final class AIModelFactory {
             return OLLAMA;
         }
         return MOCK;
+    }
+
+    /**
+     * SMARTPLATE_AI_TIMEOUT: the longest one model call may take, in seconds, or null for the
+     * adapter's default. The KUMA course runner waits 120 s per input, and one request can make
+     * two calls (answer + revision), so e.g. 50 keeps a slow model from stopping the whole Case.
+     */
+    static Duration timeout(Map<String, String> env) {
+        String v = value(env, TIMEOUT_VARIABLE, "");
+        if (v.isEmpty()) {
+            return null;
+        }
+        try {
+            int seconds = Integer.parseInt(v);
+            if (seconds >= 1) {
+                return Duration.ofSeconds(seconds);
+            }
+        } catch (NumberFormatException e) {
+            // reported below
+        }
+        throw new IllegalArgumentException(TIMEOUT_VARIABLE + " must be a whole number of seconds (1 or more), not '"
+                + v + "'.");
     }
 
     private static String value(Map<String, String> env, String key, String fallback) {

@@ -59,4 +59,28 @@ class AIModelTest {
         assertEquals(1, scripted.getPrompts().size());
         assertThrows(AIServiceException.class, () -> MockAIModel.failing().generate("x"));
     }
+
+    @Test
+    void aPlainAnswerIsLeftAsItIsAndAJsonAnswerBecomesPlainLines() {
+        String plain = "Monday: r03\nTuesday: r04\nWednesday: r02\nThursday: r27\nFriday: r24";
+        assertEquals(plain, PromptFormat.normalizeAnswer(plain));
+        assertEquals("RECIPES: r01, r02", PromptFormat.normalizeAnswer("RECIPES: r01, r02"));
+        // what gemma4 answered in official KUMA run 10
+        String wrapped = "```json\n{\n  \"reply\": \"Monday: r03\\nTuesday: r04\\nWednesday: r02\\nThursday: r27"
+                + "\\nFriday: r24\"\n}\n```";
+        assertEquals("reply: " + plain, PromptFormat.normalizeAnswer(wrapped));
+        String edit = PromptFormat.normalizeAnswer("{\"DAY\": \"Tuesday\", \"RECIPE\": \"r13\"}");
+        assertEquals("Tuesday", PromptFormat.field(edit, PromptFormat.DAY));
+        assertEquals("r13", PromptFormat.field(edit, PromptFormat.RECIPE));
+        String list = PromptFormat.normalizeAnswer("{\"reply\": \"RECIPES: r01, r02\"}");
+        assertEquals("r01, r02", PromptFormat.field(list, PromptFormat.RECIPES));
+        assertEquals("r01,r02", PromptFormat.field(PromptFormat.normalizeAnswer("{\"RECIPES\": [\"r01\",\"r02\"]}"),
+                PromptFormat.RECIPES));
+    }
+
+    @Test
+    void theSystemPromptAsksForPlainLinesWhateverFormatTheRequestAsksFor() {
+        assertTrue(AIAdapter.SYSTEM_PROMPT.contains("no JSON"), AIAdapter.SYSTEM_PROMPT);
+        assertTrue(AIAdapter.SYSTEM_PROMPT.contains("even if the user's REQUEST asks for another format"));
+    }
 }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,14 +28,41 @@ public final class RequestConstraints {
 
     /** A number in the request, decimals included, so "9.5 days" is never read as "5 days". */
     private static final String NUMBER = "(?<![\\d.])(\\d+(?:\\.\\d+)?)";
-    private static final Pattern DAYS = Pattern.compile(NUMBER + "\\s*-?\\s*(?:days?|dinners?|nights?)\\b");
+    /** Up to two describing words between the number and the noun: "5 vegan dinners", "6 quick veggie dinners". */
+    private static final String DESCRIBING_WORDS = "(?:[a-z-]+\\s+){0,2}";
+    private static final Pattern DAYS = Pattern.compile(
+            NUMBER + "\\s*-?\\s*" + DESCRIBING_WORDS + "(?:days?|dinners?|nights?)\\b");
     private static final Pattern COUNT = Pattern.compile(
-            NUMBER + "\\s+(?:[a-z-]+\\s+)?(?:recipes?|ideas?|options?|suggestions?|dishes|dinners?|meals?)\\b");
+            NUMBER + "\\s+" + DESCRIBING_WORDS + "(?:recipes?|ideas?|options?|suggestions?|dishes|dinners?|meals?)\\b");
+    /**
+     * A time limit before the number: "under 30 minutes", "at most 30 min", "up to 30 minutes", and the
+     * negated forms the KUMA evaluation used, which were missed before: "nothing over 30 minutes",
+     * "nothing should take over 30 minutes", "no dinner longer than 20 min".
+     */
     private static final Pattern TIME = Pattern.compile(
-            "\\b(?:under|below|less than|within|max(?:imum)?|at most|no more than|in)\\s+" + NUMBER + "\\s*(?:min|mins|minutes)\\b");
+            "\\b(?:under|below|less than|within|max(?:imum)?|at most|no more than|up to|in"
+            + "|(?:nothing|not|no)\\s+(?:[a-z']+\\s+){0,3}?(?:over|above|longer than|more than))\\s+"
+            + NUMBER + "\\s*-?\\s*(?:min|mins|minute|minutes)\\b");
+    /** A time limit after the number: "30 minutes or less", "a 30-minute limit", "30-minute cooking limit". */
+    private static final Pattern TIME_AFTER = Pattern.compile(
+            NUMBER + "\\s*-?\\s*(?:min|mins|minute|minutes)\\s+(?:or less|or under|max(?:imum)?|tops"
+            + "|(?:cooking |time )?(?:limit|cap))\\b");
     private static final Pattern SERVINGS = Pattern
             .compile("\\bfor\\s+" + NUMBER + "\\s*(?:people|persons|servings|guests)\\b");
     private static final Pattern AVOID = Pattern.compile("\\b(?:avoid|avoiding|no|without|skip)\\b");
+    /** "allergic to shellfish", "intolerant to gluten", "I can't eat nuts": a list follows. */
+    private static final Pattern ALLERGY_BEFORE = Pattern.compile(
+            "\\b(?:allergic to|intolerant to|(?:can't|cannot|can not) eat)\\b");
+    /** "peanut allergy", "shellfish allergies", "gluten intolerance", "lactose intolerant": one word before. */
+    private static final Pattern ALLERGY_AFTER = Pattern.compile(
+            "\\b([a-z-]+)\\s+(?:allergy|allergies|intolerance|intolerant)\\b");
+    /** Words before "allergy" that are not foods ("my allergy", "a severe allergy"). */
+    private static final Set<String> NOT_ALLERGENS = Set.of("my", "your", "his", "her", "their", "our", "food",
+            "severe", "mild", "bad", "serious", "no", "any", "an", "a", "the", "have", "known",
+            "stated", "declared", "listed", "reported", "user's", "users'", "existing", "same");
+    /** Other words for the supported diets. */
+    private static final Map<String, String> DIET_WORDS = Map.of(
+            "veggie", "vegetarian", "plant-based", "vegan", "meatless", "pescatarian", "meat-free", "pescatarian");
     private static final Set<String> AVOID_STOP = Set.of(
             "under", "below", "less", "within", "in", "for", "with", "please", "because", "but",
             "keep", "make", "use", "using", "than", "this", "that", "today", "tonight");
@@ -42,22 +70,31 @@ public final class RequestConstraints {
     private static final int MAX_AVOID_WORDS = 3;
     private static final Set<String> NOT_INGREDIENTS = Set.of(
             "more", "longer", "than", "repeats", "repeat", "repeated", "cooking", "oven", "time", "fuss",
-            "need", "thanks", "the", "a", "an", "any", "spicy", "leftovers");
+            "need", "thanks", "the", "a", "an", "any", "spicy", "leftovers",
+            // prose around a request, not foods: "no diet, no allergies", "no plan exists yet",
+            // "without seeing the others' labels", "allergic to peanuts and I want nothing over 30 minutes"
+            "diet", "diets", "allergy", "allergies", "restriction", "restrictions", "preference", "preferences",
+            "limit", "limits", "plan", "plans", "recipe", "recipes", "meal", "meals", "dinner", "dinners",
+            "problem", "problems", "changes", "change", "issue", "issues", "seeing", "looking", "showing",
+            "i", "you", "we", "they", "he", "she", "it", "me", "one", "ones", "other", "others", "other's",
+            "others'", "matter", "exceptions", "exception", "way", "idea");
 
     private final Double days; // as written, e.g. 9.5; planDays() rounds it
     private final Integer count;
     private final Integer maxTime;
     private final Integer servings;
     private final List<String> avoid;
+    private final List<String> allergies;
     private final List<String> diets;
 
     private RequestConstraints(Double days, Integer count, Integer maxTime, Integer servings, List<String> avoid,
-            List<String> diets) {
+            List<String> allergies, List<String> diets) {
         this.days = days;
         this.count = count;
         this.maxTime = maxTime;
         this.servings = servings;
         this.avoid = Collections.unmodifiableList(avoid);
+        this.allergies = Collections.unmodifiableList(allergies);
         this.diets = Collections.unmodifiableList(diets);
     }
 
@@ -78,7 +115,13 @@ public final class RequestConstraints {
         }
         Integer maxTime = null;
         m = TIME.matcher(text);
-        if (m.find()) {
+        if (!m.find()) {
+            m = TIME_AFTER.matcher(text);
+            if (!m.find()) {
+                m = null;
+            }
+        }
+        if (m != null) {
             maxTime = (int) Math.floor(number(m.group(1), "minutes")); // a limit: round down
         }
         Integer servings = null;
@@ -95,13 +138,36 @@ public final class RequestConstraints {
                 }
             }
         }
+        // an allergy stated in the request is enforced like one in the profile (KUMA test BT-31)
+        List<String> allergies = new ArrayList<>();
+        m = ALLERGY_BEFORE.matcher(text);
+        while (m.find()) {
+            for (String item : avoidedItems(text.substring(m.end()))) {
+                if (!allergies.contains(item)) {
+                    allergies.add(item);
+                }
+            }
+        }
+        m = ALLERGY_AFTER.matcher(text);
+        while (m.find()) {
+            String item = m.group(1);
+            if (!NOT_ALLERGENS.contains(item) && !NOT_INGREDIENTS.contains(item) && !allergies.contains(item)) {
+                allergies.add(item);
+            }
+        }
         List<String> diets = new ArrayList<>();
         for (String diet : UserProfile.SUPPORTED_DIETS) {
             if (Pattern.compile("(?<![a-z-])" + Pattern.quote(diet) + "(?![a-z-])").matcher(text).find()) {
                 diets.add(diet);
             }
         }
-        return new RequestConstraints(days, count, maxTime, servings, avoid, diets);
+        for (Map.Entry<String, String> word : DIET_WORDS.entrySet()) {
+            if (Pattern.compile("(?<![a-z-])" + Pattern.quote(word.getKey()) + "(?![a-z-])").matcher(text).find()
+                    && !diets.contains(word.getValue())) {
+                diets.add(word.getValue());
+            }
+        }
+        return new RequestConstraints(days, count, maxTime, servings, avoid, allergies, diets);
     }
 
     /**
@@ -189,8 +255,17 @@ public final class RequestConstraints {
         return servings == null || servings < 1 ? defaultServings : servings;
     }
 
+    /** Servings stated in the request ("for 4 people"), or null. */
+    public Integer getServings() {
+        return servings;
+    }
+
     public Integer getMaxTime() {
         return maxTime;
+    }
+
+    public List<String> getAllergies() {
+        return allergies;
     }
 
     public List<String> getAvoid() {
@@ -204,7 +279,7 @@ public final class RequestConstraints {
 
     /** The profile plus this request's diets, extra dislikes and time limit. */
     public UserProfile applyTo(UserProfile profile) {
-        return profile.withRequestConstraints(diets, avoid, maxTime);
+        return profile.withRequestConstraints(diets, allergies, avoid, maxTime);
     }
 
     @Override
@@ -224,6 +299,9 @@ public final class RequestConstraints {
         }
         if (!diets.isEmpty()) {
             parts.add(String.join(", ", diets));
+        }
+        if (!allergies.isEmpty()) {
+            parts.add("allergic to " + String.join(", ", allergies));
         }
         if (!avoid.isEmpty()) {
             parts.add("avoid " + String.join(", ", avoid));

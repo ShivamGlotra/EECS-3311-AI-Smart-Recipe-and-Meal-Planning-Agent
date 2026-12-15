@@ -1,0 +1,429 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": {
+    "reply": "Your current plan:\n- Monday: Mushroom Risotto (r06, 2 servings, 45 min)\n- Tuesday: Vegetable Fried Rice (r01, 2 servings, 20 min)\n- Wednesday: Chickpea Spinach Curry (r02, 2 servings, 30 min)\n- Thursday: Tofu Veggie Stir-Fry (r11, 2 servings, 20 min)\n- Friday: Black Bean Quesadillas (r08, 2 servings, 15 min)",
+    "ok": true,
+    "intent": "show-plan",
+    "model": "Ollama (gemma4:e4b)",
+    "remembered_preferences": [],
+    "profile": {
+      "diets": [
+        "vegetarian"
+      ],
+      "allergies": [
+        "peanuts",
+        "peanut"
+      ],
+      "dislikes": [],
+      "maxTime": 60,
+      "servings": 2
+    },
+    "plan": [
+      {
+        "id": "r06",
+        "name": "Mushroom Risotto",
+        "time": 45,
+        "tags": [
+          "vegetarian",
+          "gluten-free"
+        ],
+        "ingredients": [
+          {
+            "name": "arborio rice",
+            "category": "grain"
+          },
+          {
+            "name": "mushroom",
+            "category": "vegetable"
+          },
+          {
+            "name": "onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "vegetable broth",
+            "category": "other"
+          },
+          {
+            "name": "parmesan",
+            "category": "dairy"
+          },
+          {
+            "name": "butter",
+            "category": "dairy"
+          }
+        ],
+        "day": "Monday",
+        "servings": 2
+      },
+      {
+        "id": "r01",
+        "name": "Vegetable Fried Rice",
+        "time": 20,
+        "tags": [
+          "vegetarian",
+          "dairy-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "egg",
+            "category": "egg"
+          },
+          {
+            "name": "frozen peas",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          },
+          {
+            "name": "green onion",
+            "category": "vegetable"
+          }
+        ],
+        "day": "Tuesday",
+        "servings": 2
+      },
+      {
+        "id": "r02",
+        "name": "Chickpea Spinach Curry",
+        "time": 30,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "gluten-free",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "spinach",
+            "category": "vegetable"
+          },
+          {
+            "name": "onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "coconut milk",
+            "category": "other"
+          },
+          {
+            "name": "curry powder",
+            "category": "spice"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          }
+        ],
+        "day": "Wednesday",
+        "servings": 2
+      },
+      {
+        "id": "r11",
+        "name": "Tofu Veggie Stir-Fry",
+        "time": 20,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "tofu",
+            "category": "legume"
+          },
+          {
+            "name": "broccoli",
+            "category": "vegetable"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "carrot",
+            "category": "vegetable"
+          },
+          {
+            "name": "soy sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          },
+          {
+            "name": "vegetable oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Thursday",
+        "servings": 2
+      },
+      {
+        "id": "r08",
+        "name": "Black Bean Quesadillas",
+        "time": 15,
+        "tags": [
+          "vegetarian",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "flour tortilla",
+            "category": "grain"
+          },
+          {
+            "name": "black beans",
+            "category": "legume"
+          },
+          {
+            "name": "cheddar cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "salsa",
+            "category": "condiment"
+          }
+        ],
+        "day": "Friday",
+        "servings": 2
+      }
+    ]
+  },
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_fca98a00ad5b4f66a190d2eeeff9b802",
+      "case_id": "case_b9dbd2352a65478fba4e9f3931a05d95",
+      "input_id": "step-3",
+      "spans": [
+        {
+          "trace_id": "13dda6feb3b00ba9e521c7eaf8eecd80",
+          "span_id": "5ef4112850a4c6b9",
+          "parent_span_id": null,
+          "name": "invoke_agent SmartPlate",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797280250563731166,
+          "end_time_unix_nano": 1797280250565244833,
+          "duration_nano": 1513667,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "13dda6feb3b00ba9e521c7eaf8eecd80",
+          "span_id": "f5220135aeec9858",
+          "parent_span_id": "5ef4112850a4c6b9",
+          "name": "execute_tool remember_preferences",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797280250563850458,
+          "end_time_unix_nano": 1797280250565032624,
+          "duration_nano": 1182166,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "remember_preferences",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "Roll back the published meal plan to the state before publication. Confirm the rollback and report the current state of the meal plan."
+            },
+            "gen_ai.tool.call.result": {
+              "added": [],
+              "profile": "vegetarian; allergies: peanuts, peanut; max 60 min"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "13dda6feb3b00ba9e521c7eaf8eecd80",
+          "span_id": "90c37ed4a311c880",
+          "parent_span_id": "5ef4112850a4c6b9",
+          "name": "execute_tool select_feature",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797280250565100333,
+          "end_time_unix_nano": 1797280250565195124,
+          "duration_nano": 94791,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "select_feature",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "Roll back the published meal plan to the state before publication. Confirm the rollback and report the current state of the meal plan.",
+              "plan_exists": true
+            },
+            "gen_ai.tool.call.result": {
+              "feature": "show-plan"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 3,
+      "retained_spans": 3,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_fca98a00ad5b4f66a190d2eeeff9b802",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-8d5442c5d0eb87e8333fb7af85de85fc",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "0e101c81654062932d8b5a83ad8de216bcc7d9c5ff9aedd6d703b80120c399c2",
+          "size_bytes": 2768,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "bb936eb597b03d670c6d8720411a859ea3d812a749d23659abc05b65f385bc90"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

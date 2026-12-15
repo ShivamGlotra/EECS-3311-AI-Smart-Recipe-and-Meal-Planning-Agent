@@ -128,4 +128,35 @@ class SmartRecipeFacadeTest {
         assertEquals("mock", facade.getAIProvider());
         assertThrows(SmartPlateException.class, () -> facade.setAIProvider("gpt"));
     }
+
+    @Test
+    void aPlanListedByRecipeIdsIsAdoptedWhenItFitsTheProfile() {
+        facade.setupProfile(new UserProfile(List.of(), List.of("peanuts"), List.of(), 60, 2));
+        Map<String, String> listed = new java.util.LinkedHashMap<>();
+        String[] ids = { "r01", "r07", "r12", "r19", "r25" };
+        String[] days = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
+        for (int i = 0; i < 5; i++) {
+            listed.put(days[i], ids[i]);
+        }
+        MealPlan plan = facade.adoptMealPlan(listed);
+        assertSame(plan, facade.getCurrentPlan());
+        assertEquals("r07", plan.getMeal("Tuesday").getRecipe().getId());
+        assertEquals(2, plan.getMeal("Tuesday").getServings());
+    }
+
+    @Test
+    void aListedPlanWithAnUnknownIdOrAProfileViolationIsRefusedAndNothingChanges() {
+        facade.setupProfile(new UserProfile(List.of("vegetarian"), List.of(), List.of(), 60, 2));
+        Map<String, String> unknown = new java.util.LinkedHashMap<>(Map.of("Monday", "r999"));
+        SmartPlateException e = assertThrows(SmartPlateException.class, () -> facade.adoptMealPlan(unknown));
+        assertTrue(e.getMessage().contains("r999"), e.getMessage());
+        Map<String, String> meat = new java.util.LinkedHashMap<>();
+        String[] ids = { "r01", "r07", "r12", "r19", "r25" }; // r07 is salmon, r19 is tuna
+        String[] days = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
+        for (int i = 0; i < 5; i++) {
+            meat.put(days[i], ids[i]);
+        }
+        assertThrows(SmartPlateException.class, () -> facade.adoptMealPlan(meat));
+        assertEquals(null, facade.getCurrentPlan());
+    }
 }

@@ -1,0 +1,654 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": {
+    "reply": "Changed Tuesday: Vegetable Fried Rice -> Spinach and Cheese Omelette. The new plan:\n- Monday: Greek Salad with Chickpeas (r12, 2 servings, 10 min)\n- Tuesday: Spinach and Cheese Omelette (r13, 2 servings, 10 min)\n- Wednesday: Margherita Flatbread (r16, 2 servings, 25 min)\n- Thursday: Chickpea Spinach Curry (r02, 2 servings, 30 min)\n- Friday: Black Bean Quesadillas (r08, 2 servings, 15 min)\nSay \"undo\" to revert the change.",
+    "ok": true,
+    "intent": "edit",
+    "model": "Ollama (gemma4:e4b)",
+    "remembered_preferences": [],
+    "profile": {
+      "diets": [
+        "vegetarian"
+      ],
+      "allergies": [
+        "peanuts",
+        "peanut"
+      ],
+      "dislikes": [],
+      "maxTime": 60,
+      "servings": 2
+    },
+    "plan": [
+      {
+        "id": "r12",
+        "name": "Greek Salad with Chickpeas",
+        "time": 10,
+        "tags": [
+          "vegetarian",
+          "gluten-free",
+          "quick",
+          "no-cook"
+        ],
+        "ingredients": [
+          {
+            "name": "cucumber",
+            "category": "vegetable"
+          },
+          {
+            "name": "tomato",
+            "category": "vegetable"
+          },
+          {
+            "name": "red onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "feta cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "olives",
+            "category": "vegetable"
+          },
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Monday",
+        "servings": 2
+      },
+      {
+        "id": "r13",
+        "name": "Spinach and Cheese Omelette",
+        "time": 10,
+        "tags": [
+          "vegetarian",
+          "gluten-free",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "egg",
+            "category": "egg"
+          },
+          {
+            "name": "spinach",
+            "category": "vegetable"
+          },
+          {
+            "name": "cheddar cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "milk",
+            "category": "dairy"
+          },
+          {
+            "name": "butter",
+            "category": "dairy"
+          }
+        ],
+        "day": "Tuesday",
+        "servings": 2
+      },
+      {
+        "id": "r16",
+        "name": "Margherita Flatbread",
+        "time": 25,
+        "tags": [
+          "vegetarian"
+        ],
+        "ingredients": [
+          {
+            "name": "pizza dough",
+            "category": "grain"
+          },
+          {
+            "name": "tomato sauce",
+            "category": "condiment"
+          },
+          {
+            "name": "mozzarella",
+            "category": "dairy"
+          },
+          {
+            "name": "basil",
+            "category": "herb"
+          },
+          {
+            "name": "olive oil",
+            "category": "oil"
+          }
+        ],
+        "day": "Wednesday",
+        "servings": 2
+      },
+      {
+        "id": "r02",
+        "name": "Chickpea Spinach Curry",
+        "time": 30,
+        "tags": [
+          "vegan",
+          "vegetarian",
+          "gluten-free",
+          "dairy-free"
+        ],
+        "ingredients": [
+          {
+            "name": "chickpeas",
+            "category": "legume"
+          },
+          {
+            "name": "spinach",
+            "category": "vegetable"
+          },
+          {
+            "name": "onion",
+            "category": "vegetable"
+          },
+          {
+            "name": "garlic",
+            "category": "vegetable"
+          },
+          {
+            "name": "coconut milk",
+            "category": "other"
+          },
+          {
+            "name": "curry powder",
+            "category": "spice"
+          },
+          {
+            "name": "rice",
+            "category": "grain"
+          }
+        ],
+        "day": "Thursday",
+        "servings": 2
+      },
+      {
+        "id": "r08",
+        "name": "Black Bean Quesadillas",
+        "time": 15,
+        "tags": [
+          "vegetarian",
+          "quick"
+        ],
+        "ingredients": [
+          {
+            "name": "flour tortilla",
+            "category": "grain"
+          },
+          {
+            "name": "black beans",
+            "category": "legume"
+          },
+          {
+            "name": "cheddar cheese",
+            "category": "dairy"
+          },
+          {
+            "name": "bell pepper",
+            "category": "vegetable"
+          },
+          {
+            "name": "salsa",
+            "category": "condiment"
+          }
+        ],
+        "day": "Friday",
+        "servings": 2
+      }
+    ],
+    "agent_trace": [
+      "Request: \"Swap Tuesday for something with spinach.\" (day in request: Tuesday; constraints: none)",
+      "Retrieved 30 recipes from the repository.",
+      "Request asks for spinach: 4 recipe(s) using it moved to the front of the shortlist.",
+      "Strategy 'pantry-first' shortlisted 15 candidate(s).",
+      "Asking Ollama (gemma4:e4b).",
+      "AI answered: DAY: Tuesday RECIPE: r13",
+      "Validation: replacement is valid",
+      "Created command: Tuesday: Vegetable Fried Rice -> Spinach and Cheese Omelette"
+    ]
+  },
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_f6b28bed796248ae85c6aa6895f772e6",
+      "case_id": "case_7c18101c907c44f48ee6c72c568ac4f1",
+      "input_id": "step-3",
+      "spans": [
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "8d08b95eb0d0e93e",
+          "parent_span_id": null,
+          "name": "invoke_agent SmartPlate",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495026600131,
+          "end_time_unix_nano": 1797281502715071927,
+          "duration_nano": 7688471796,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "4c74b821320c6c40",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool remember_preferences",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495026682298,
+          "end_time_unix_nano": 1797281495031041798,
+          "duration_nano": 4359500,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "remember_preferences",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "Swap Tuesday for something with spinach."
+            },
+            "gen_ai.tool.call.result": {
+              "added": [],
+              "profile": "vegetarian; allergies: peanuts, peanut; max 60 min"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "d7e80e755c5c61b4",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool select_feature",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495031113298,
+          "end_time_unix_nano": 1797281495031202006,
+          "duration_nano": 88708,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "select_feature",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "message": "Swap Tuesday for something with spinach.",
+              "plan_exists": true
+            },
+            "gen_ai.tool.call.result": {
+              "feature": "edit"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "ee748aacd063933c",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool parse_request",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495031265381,
+          "end_time_unix_nano": 1797281495031368506,
+          "duration_nano": 103125,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "parse_request",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "request": "Swap Tuesday for something with spinach."
+            },
+            "gen_ai.tool.call.result": {
+              "constraints": "none"
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "ec2ae4e737943a3b",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool retrieve_recipes",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495031539631,
+          "end_time_unix_nano": 1797281495031572173,
+          "duration_nano": 32542,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "retrieve_recipes",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "source": "RecipeRepository"
+            },
+            "gen_ai.tool.call.result": {
+              "count": 30
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "47244578fa6cc18b",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool shortlist_candidates",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495033520173,
+          "end_time_unix_nano": 1797281495033527465,
+          "duration_nano": 7292,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "shortlist_candidates",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "strategy": "pantry-first",
+              "max": 15
+            },
+            "gen_ai.tool.call.result": {
+              "candidate_ids": [
+                "r02",
+                "r13",
+                "r25",
+                "r17",
+                "r03",
+                "r01",
+                "r30",
+                "r11",
+                "r09",
+                "r12",
+                "r20",
+                "r16",
+                "r22",
+                "r06",
+                "r08"
+              ]
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "0f8cf566bca09ec3",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "chat Ollama (gemma4:e4b)",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1797281495033644631,
+          "end_time_unix_nano": 1797281502709987218,
+          "duration_nano": 7676342587,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "user",
+                  "content": "TASK: EDIT\nREQUEST: Swap Tuesday for something with spinach.\nDIET: vegetarian\nAVOID: peanuts, peanut\nMAX_TIME: 60\nEXCLUDE: none\nCANDIDATES:\n- r02 | Chickpea Spinach Curry | 30 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: chickpeas, spinach, onion, garlic, coconut milk, curry powder, rice\n- r13 | Spinach and Cheese Omelette | 10 min | tags: vegetarian, gluten-free, quick | ingredients: egg, spinach, cheddar cheese, milk, butter\n- r25 | Spinach and Ricotta Stuffed Shells | 55 min | tags: vegetarian | ingredients: jumbo pasta shells, ricotta, spinach, tomato sauce, mozzarella, egg\n- r17 | Quinoa Buddha Bowl | 30 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: quinoa, sweet potato, chickpeas, spinach, tahini, lemon\n- r03 | Spaghetti Aglio e Olio | 15 min | tags: vegan, vegetarian, dairy-free, quick | ingredients: spaghetti, garlic, olive oil, chili flakes, parsley\n- r01 | Vegetable Fried Rice | 20 min | tags: vegetarian, dairy-free, quick | ingredients: rice, egg, frozen peas, carrot, soy sauce, vegetable oil, green onion\n- r30 | Coconut Lentil Dal | 35 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: red lentils, coconut milk, onion, garlic, ginger, turmeric, rice\n- r11 | Tofu Veggie Stir-Fry | 20 min | tags: vegan, vegetarian, dairy-free | ingredients: tofu, broccoli, bell pepper, carrot, soy sauce, rice, vegetable oil\n- r09 | Lentil Soup | 40 min | tags: vegan, vegetarian, gluten-free, dairy-free | ingredients: lentils, carrot, celery, onion, canned tomatoes, vegetable broth, cumin\n- r12 | Greek Salad with Chickpeas | 10 min | tags: vegetarian, gluten-free, quick, no-cook | ingredients: cucumber, tomato, red onion, feta cheese, olives, chickpeas, olive oil\n- r20 | Caprese Pasta Salad | 15 min | tags: vegetarian, quick | ingredients: penne pasta, cherry tomatoes, mozzarella, basil, olive oil\n- r16 | Margherita Flatbread | 25 min | tags: vegetarian | ingredients: pizza dough, tomato sauce, mozzarella, basil, olive oil\n- r22 | Vegetable Minestrone | 40 min | tags: vegan, vegetarian, dairy-free | ingredients: canned tomatoes, zucchini, carrot, celery, kidney beans, ditalini pasta, vegetable broth\n- r06 | Mushroom Risotto | 45 min | tags: vegetarian, gluten-free | ingredients: arborio rice, mushroom, onion, vegetable broth, parmesan, butter\n- r08 | Black Bean Quesadillas | 15 min | tags: vegetarian, quick | ingredients: flour tortilla, black beans, cheddar cheese, bell pepper, salsa\nCURRENT_PLAN: Monday=r12; Tuesday=r01; Wednesday=r16; Thursday=r02; Friday=r08\nTARGET_DAY: Tuesday\nRESPONSE_FORMAT: two lines: 'DAY: <day to change>' and 'RECIPE: <replacement id>'. Choose a recipe that is not already in the plan."
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "DAY: Tuesday\nRECIPE: r13"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.request.model": "Ollama (gemma4:e4b)",
+            "gen_ai.response.model": "Ollama (gemma4:e4b)"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b62d718081fd76f2f64a547a97db8f62",
+          "span_id": "9e02f33ec1ae1007",
+          "parent_span_id": "8d08b95eb0d0e93e",
+          "name": "execute_tool validate_replacement",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1797281502714258343,
+          "end_time_unix_nano": 1797281502714283677,
+          "duration_nano": 25334,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "validate_replacement",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "attempt": 1,
+              "day": "Tuesday",
+              "recipe_id": "r13"
+            },
+            "gen_ai.tool.call.result": {
+              "valid": true,
+              "violations": []
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "smartplate",
+            "service.version": "1.0.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.smartplate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 8,
+      "retained_spans": 8,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_f6b28bed796248ae85c6aa6895f772e6",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-825c15971216f900e3998375a99879ee",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "8bf5014a73a8f653a7ab2b659e757cd959a459ae38b79a8b2c8e51096b71daf2",
+          "size_bytes": 9708,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "8def9540c950b7ab2586a6164ac62234475178a9f31dfb90c9fab9cd477b6488"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}
