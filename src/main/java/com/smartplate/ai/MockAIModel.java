@@ -137,11 +137,19 @@ public class MockAIModel implements AIModel {
             day = Days.findIn(PromptFormat.field(prompt, PromptFormat.REQUEST));
         }
         Set<String> inPlan = new HashSet<>();
+        String firstDay = null;
         for (String entry : splitList(PromptFormat.field(prompt, PromptFormat.CURRENT_PLAN).replace(';', ','))) {
             int eq = entry.indexOf('=');
             if (eq > 0) {
                 inPlan.add(entry.substring(eq + 1).trim());
+                if (firstDay == null) {
+                    firstDay = Days.normalize(entry.substring(0, eq).trim());
+                }
             }
+        }
+        if (day == null) {
+            // like a sensible model: no day named, so change one of the planned days
+            day = firstDay;
         }
         String choice = "none";
         for (Candidate c : ranked) {
@@ -180,7 +188,8 @@ public class MockAIModel implements AIModel {
             boolean clash = false;
             for (String a : avoid) {
                 String stem = a.endsWith("s") && a.length() > 3 ? a.substring(0, a.length() - 1) : a;
-                if (!stem.isEmpty() && c.text.contains(stem)) {
+                // "gluten" must not reject a candidate only because it is tagged "gluten-free"
+                if (!stem.isEmpty() && c.text.replace(stem + "-free", "").contains(stem)) {
                     clash = true;
                 }
             }

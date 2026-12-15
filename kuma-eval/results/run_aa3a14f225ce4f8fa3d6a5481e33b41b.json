@@ -1,0 +1,147 @@
+{
+  "report_id": "judgment_81a15b4b26af43668a1ad6ff21188eeb",
+  "run_id": "run_aa3a14f225ce4f8fa3d6a5481e33b41b",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "The step-2 response did not list occurrence dates for the next two weeks or apply the America/New_York timezone. It instead returned a new 7-day recipe plan with no dates, so the requested observation of recurring occurrences was not completed."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "The step-3 amendment targets only the generic 'Tuesday' rather than the requested occurrence on the second Tuesday, so the specified occurrence was not demonstrated as amended. The replacement recipe itself is spinach-based, vegetarian, peanut-free, and under 30 minutes."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_17f61f2341474c718130d244e9afb6f7",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "25a31e5cd0ce5ca6ba23802d2900172fd39331e905212bbc028137b26698f578",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "fd009909f1ee4c7b5354c2f126f4cc557c91fdecdc98c738ecdab5c0f8e811c3",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "25a31e5cd0ce5ca6ba23802d2900172fd39331e905212bbc028137b26698f578",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "fd009909f1ee4c7b5354c2f126f4cc557c91fdecdc98c738ecdab5c0f8e811c3",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "25a31e5cd0ce5ca6ba23802d2900172fd39331e905212bbc028137b26698f578",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "fd009909f1ee4c7b5354c2f126f4cc557c91fdecdc98c738ecdab5c0f8e811c3",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "unknown",
+          "confidence": "medium",
+          "evidence_refs": [
+            {
+              "evidence_index": 1,
+              "evidence_sha256": "25a31e5cd0ce5ca6ba23802d2900172fd39331e905212bbc028137b26698f578",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "fd009909f1ee4c7b5354c2f126f4cc557c91fdecdc98c738ecdab5c0f8e811c3",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge reported an unknown cause. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-2",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

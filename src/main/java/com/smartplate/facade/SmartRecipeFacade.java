@@ -2,6 +2,7 @@ package com.smartplate.facade;
 
 import com.smartplate.agent.ConstraintValidator;
 import com.smartplate.agent.MealPlanningAgent;
+import com.smartplate.agent.RequestConstraints;
 import com.smartplate.ai.AIModel;
 import com.smartplate.ai.AIModelFactory;
 import com.smartplate.ai.EnvFile;
@@ -19,6 +20,7 @@ import com.smartplate.domain.SmartPlateException;
 import com.smartplate.domain.Substitution;
 import com.smartplate.domain.UserProfile;
 import com.smartplate.plan.MealPlan;
+import com.smartplate.plan.PlannedMeal;
 import com.smartplate.service.NutritionService;
 import com.smartplate.service.RecipeRepository;
 import com.smartplate.service.ServingScaler;
@@ -27,9 +29,13 @@ import com.smartplate.service.SubstitutionService;
 import com.smartplate.strategy.FastestMealStrategy;
 import com.smartplate.strategy.PantryFirstStrategy;
 import com.smartplate.strategy.RecipeSelectionStrategy;
+import com.smartplate.trace.AgentTracer;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -55,6 +61,7 @@ public class SmartRecipeFacade {
     private Substitution lastSubstitution;
     /** Where AI settings (API keys, model names) come from when the user switches model. */
     private Supplier<Map<String, String>> aiSettings = EnvFile::load;
+    private AgentTracer tracer = AgentTracer.NONE;
 
     public SmartRecipeFacade(RecipeRepository repository, MealPlanningAgent agent, NutritionService nutritionService,
                              ServingScaler servingScaler, SubstitutionService substitutionService,
@@ -100,6 +107,53 @@ public class SmartRecipeFacade {
         }
         profile = newProfile;
         return profile;
+    }
+
+    /**
+     * Conversation memory for the natural-language session: diets, allergies, foods to avoid, a
+     * time limit and servings stated in a message ("I'm vegetarian and allergic to peanuts, nothing
+     * over 30 minutes") go into the profile, so later messages in the same conversation respect
+     * them too (an edit after "nothing over 30 minutes" stays within 30 minutes). A new time limit or
+     * servings count replaces the old one. Returns what changed, e.g. ["diet: vegan", "max time: 30
+     * min"]; an empty list if nothing new was stated.
+     */
+    public List<String> rememberPreferences(String message) {
+        RequestConstraints stated = RequestConstraints.parse(message);
+        Set<String> diets = new LinkedHashSet<>(profile.getDietaryPreferences());
+        Set<String> allergies = new LinkedHashSet<>(profile.getAllergies());
+        Set<String> dislikes = new LinkedHashSet<>(profile.getDislikedIngredients());
+        List<String> added = new ArrayList<>();
+        for (String diet : stated.getDiets()) {
+            if (diets.add(diet)) {
+                added.add("diet: " + diet);
+            }
+        }
+        for (String allergy : stated.getAllergies()) {
+            if (allergies.add(allergy)) {
+                added.add("allergy: " + allergy);
+            }
+        }
+        for (String food : stated.getAvoid()) {
+            if (dislikes.add(food)) {
+                added.add("avoid: " + food);
+            }
+        }
+        int maxTime = profile.getMaxCookingTime();
+        if (stated.getMaxTime() != null && stated.getMaxTime() != maxTime) {
+            maxTime = stated.getMaxTime();
+            added.add("max time: " + maxTime + " min");
+        }
+        int servings = profile.getDefaultServings();
+        if (stated.getServings() != null && stated.getServings() != servings) {
+            servings = stated.getServings();
+            added.add("servings: " + servings);
+        }
+        UserProfile updated = new UserProfile(diets, allergies, dislikes, maxTime, servings);
+        if (added.isEmpty() || !updated.validate().isEmpty()) {
+            return List.of();
+        }
+        profile = updated;
+        return added;
     }
 
     // ------------------------------------------------------------------ F02
@@ -155,6 +209,41 @@ public class SmartRecipeFacade {
         Command command = agent.editPlan(request, currentPlan, profile, pantry);
         commandHistory.execute(command);
         return currentPlan;
+    }
+
+    /**
+     * Takes a plan the user lists by recipe id ("Monday: r01 ...") as the current plan, after checking
+     * that every id exists and every recipe fits the profile; the undo history is cleared, so undoing a
+     * later edit returns to exactly this plan (KUMA run 09).
+     */
+    public MealPlan adoptMealPlan(Map<String, String> recipeIdByDay) {
+        if (recipeIdByDay == null || recipeIdByDay.isEmpty()) {
+            throw new SmartPlateException("No plan was given.");
+        }
+        MealPlan plan = new MealPlan();
+        List<String> problems = new ArrayList<>();
+        for (Map.Entry<String, String> entry : recipeIdByDay.entrySet()) {
+            Recipe recipe = repository.findById(entry.getValue());
+            if (recipe == null) {
+                problems.add(entry.getKey() + ": there is no recipe with id '" + entry.getValue() + "'");
+            } else {
+                plan.addMeal(new PlannedMeal(entry.getKey(), recipe, profile.getDefaultServings()));
+            }
+        }
+        if (problems.isEmpty()) {
+            problems.addAll(new ConstraintValidator().validatePlan(plan, profile).getViolations());
+        }
+        if (!problems.isEmpty()) {
+            throw new SmartPlateException("I can't use that plan as given: " + String.join("; ", problems) + ".");
+        }
+        currentPlan = plan;
+        commandHistory.clear();
+        return plan;
+    }
+
+    /** A sentence from the agent about the last request (e.g. why an edit could not use the requested food), or null. */
+    public String getLastAgentNote() {
+        return agent.getLastNote();
     }
 
     public MealPlan undoLastChange() {
@@ -287,6 +376,22 @@ public class SmartRecipeFacade {
         } catch (IllegalArgumentException e) {
             throw new SmartPlateException(e.getMessage());
         }
+    }
+
+    /** Sends the agent's tool and model steps to this tracer (the KUMA evaluation session uses it). */
+    public void setTracer(AgentTracer tracer) {
+        this.tracer = tracer == null ? AgentTracer.NONE : tracer;
+        agent.setTracer(this.tracer);
+    }
+
+    /** The tracer in use; AgentTracer.NONE outside the evaluation session. */
+    public AgentTracer getTracer() {
+        return tracer;
+    }
+
+    /** The closest valid options for the current profile, when a request cannot be met (see the agent). */
+    public String closestAlternatives() {
+        return agent.closestAlternatives(profile);
     }
 
     /** What the agent did during the last AI request (for "explain" / transparency). */

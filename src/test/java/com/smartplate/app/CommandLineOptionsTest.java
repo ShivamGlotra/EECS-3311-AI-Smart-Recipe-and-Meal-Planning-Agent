@@ -32,6 +32,8 @@ class CommandLineOptionsTest {
         assertEquals("-", CommandLineOptions.parse("--input", "-").getInputFile());
         assertEquals("mock", CommandLineOptions.parse("--mock").getProvider());
         assertTrue(CommandLineOptions.parse("--help").isHelp());
+        assertTrue(CommandLineOptions.parse("--json", "--mock").isJson());
+        assertFalse(CommandLineOptions.parse("--cli").isJson());
     }
 
     @Test
@@ -44,6 +46,9 @@ class CommandLineOptionsTest {
                 .getMessage().contains("--provider needs a value"));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> CommandLineOptions.parse("--provider", "gpt"))
                 .getMessage().contains("Unknown provider 'gpt'"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> CommandLineOptions.parse("--json", "--input", "t"))
+                .getMessage().contains("only one of --json, --eval-session and --input"));
+        assertTrue(CommandLineOptions.parse("--eval-session").isEvalSession());
     }
 
     @Test

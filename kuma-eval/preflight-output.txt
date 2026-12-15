@@ -1,0 +1,15 @@
+SmartPlate eval session ready. AI model: Ollama (gemma4:e4b)
+input 1 answered in 17230 ms
+Trace spans/models/tools: 8 1 6
+Trace reasons: []
+Redacted or partial Evidence is not complete capture.
+input 2 answered in 8636 ms
+Trace spans/models/tools: 8 1 6
+Trace reasons: []
+Redacted or partial Evidence is not complete capture.
+input 3 answered in 6 ms
+Trace spans/models/tools: 4 0 3
+Trace reasons: []
+Capture note: model request/response observations are missing.
+Redacted or partial Evidence is not complete capture.
+Preflight: execution PASS; 3 Inputs in one Java session
