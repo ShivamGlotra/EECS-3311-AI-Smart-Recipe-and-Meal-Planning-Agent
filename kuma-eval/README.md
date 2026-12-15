@@ -118,6 +118,9 @@ python kuma-eval/run_evaluation.py --runs 9               # then the rest
    python kuma-eval/replay_case.py results/run_<id>-case.json --provider ollama \
           --out kuma-eval/retest/run_<id>-after.json
    ```
+   The replays kept as evidence are in `kuma-eval/retest/`: `before-mock/` and `after-mock/` (the code
+   of the official runs and the fixed code, Mock AI), `gemma4-before-k13/` and `after-gemma4/`
+   (gemma4, before and after K13). On macOS, use `python3`.
 7. **Keep the evidence:** `results/run_<id>-case.json`, `results/run_<id>.json` and the hidden
    `results/.kuma/` folder for each run (KUMA's own `.gitignore` there hides it, so add it with
    `git add -f`). Check for the key before committing:

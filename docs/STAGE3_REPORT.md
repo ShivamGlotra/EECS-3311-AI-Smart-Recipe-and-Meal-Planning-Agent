@@ -531,7 +531,7 @@ the code the official runs used (`b68fe75`) and on the fixed code, with the Mock
 comparison does not depend on the model's randomness
 (`python kuma-eval/replay_case.py kuma-eval/results/run_<id>-case.json --provider mock`). The
 transcripts are in `kuma-eval/retest/before-mock/` and `kuma-eval/retest/after-mock/`, and
-`OfficialKumaCasesTest` turns the expected behaviour into nine JUnit tests. No new hosted runs were
+`OfficialKumaCasesTest` turns the expected behaviour into eleven JUnit tests (two of them from the gemma4 replay). No new hosted runs were
 made after the fixes, so the ten official results above describe the code at `b68fe75` only.
 
 | Run | Before (feature per input; key result) | After (feature per input; key result) |
@@ -551,6 +551,25 @@ Every Judge finding in §4, and the three problems our own review added, is addr
 except one: "the second Tuesday" of a recurring plan (run 03). SmartPlate has no dates, so it now
 says so and edits the plan's one Tuesday. A script checked all 30 replayed outputs against the
 profile each user stated: no allergen, diet violation, avoided food or over-limit dinner.
+
+**Replay with gemma4.** The Mock AI cannot show how the real model behaves, so the ten Cases were
+also replayed with gemma4 on the developer's machine, with no KUMA credits
+(`python3 kuma-eval/replay_case.py kuma-eval/results/run_<id>-case.json --provider ollama`).
+
+- **First replay, on `e4e88d9`** (`kuma-eval/retest/gemma4-before-k13/`): nine Cases behaved as
+  intended. In run 10, gemma4 followed the Case's "Reply with a JSON object" and wrapped its plan in
+  JSON twice, so the plan failed, the shopping list had no plan, and the plan made for the swap had
+  7 dinners instead of 5. This is K13.
+- **Second replay, after K13 (`16684e7`)** (`kuma-eval/retest/after-gemma4/`): all ten Cases behaved
+  as intended. Run 10 gave a valid 5-day plan on the first answer, a shopping list by category, and
+  a spinach dish on Tuesday with only Tuesday changed. In this replay gemma4 answered in plain lines,
+  as the new system prompt asks; the JSON answer itself is covered by the JUnit test built from the
+  earlier answer. In run 04, as in the Mock replay, the plan made first already held every spinach
+  dish within 30 minutes, so the swap was declined with the reason and "undo that" reported that
+  nothing had changed.
+
+The same script found no allergen, diet violation, avoided food or over-limit dinner in either
+gemma4 replay (142 and 150 dinners).
 
 ### 5.3 Remaining limitations
 
