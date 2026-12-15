@@ -284,7 +284,7 @@ public class MealPlanningAgent {
         for (PlannedMeal meal : plan.getMeals()) {
             planned.add(meal.getRecipe().getId());
         }
-        // valid recipes with the requested ingredient that are not in the plan yet (K11, KUMA run 10)
+        // valid recipes with the requested ingredient that are not in the plan yet (K11, KUMA run 09)
         List<Recipe> wanted = new ArrayList<>();
         for (Recipe recipe : fitting) {
             if (!wishes.isEmpty() && uses(recipe, wishes) && !planned.contains(recipe.getId())

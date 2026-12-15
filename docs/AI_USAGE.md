@@ -45,9 +45,15 @@ how that report was written.
 | Gemini adapter, `.env` support, AI model switcher | `ai/GeminiAdapter.java`, `ai/EnvFile.java`, `.env.example`, `.gitignore`, `SmartRecipeFacade.setAIProvider`, `MealPlanningAgent.setAIModel`, `MealPlannerGUI.modelSwitcher` | Yes | Requested by the author; written by Claude Code |
 | Local model adapter | `ai/OllamaAdapter.java` | Yes | Written by Claude Code to the constructor and constants the author's factory expects |
 | Stage 2 defect fixes A1–A9 (shopping-list rounding, "sun-dried", multi-word avoid, dairy dislikes, one model per request, accents, edge tests, CLI undo message, decimal numbers, substitution steps) | `ShoppingList`, `ShoppingListService`, `SubstitutionService`, `Recipe`, `Days`, `MealPlanningAgent`, `MockAIModel`, `RequestConstraints`, `DietRules`, `Ingredient`, `UserProfile`, `AssistantPanel`, `MealPlannerGUI` and their tests | **Partly** | Claude Code reproduced each defect, explained the cause and wrote the proposed code, tests and test steps (for A4–A6 also patch files). The author chose which defects to fix, applied the changes on its own `fix/*` branches, ran the tests and the GUI/CLI checks, and committed and merged them (commits `6bfd56c` … `94a8a8a`). A8 and A9 were committed by Claude Code on their own branches at the author's request; the author reviewed and merged them (PRs #10, #13). |
-| Tests | `src/test/**` | Yes (most); the A1–A7 tests were applied by the author | 158 JUnit 5 tests in 25 classes (16 of them for the GUI; 24 for the AI model factory, `.env`, Ollama and Gemini adapters) |
+| Tests | `src/test/**` | Yes (most); the A1–A7 tests were applied by the author | 181 JUnit 5 tests in 26 classes at the end of Stage 3 (158 in 25 classes at the end of Stage 2); 16 of them for the GUI, 24 for the AI model factory, `.env`, Ollama and Gemini adapters |
 | Documentation | `docs/IMPLEMENTATION.md`, `docs/DEVELOPER_GUIDE.md`, this file | Yes | Code explanation, developer guide and this disclosure |
 | Stage 2 report | `docs/STAGE2_REPORT.md` | Drafted by AI | Tools table, collaboration log, traceability and design changes, drafted from the session history; confirmed and completed by the author |
+| Stage 3 evaluation session | `presentation/MealPlannerChat.java`, `MealPlannerEvalSession.java`, `MealPlannerJsonSession.java`, `SmartRecipeFacade` (conversation methods) | Yes | `--eval-session` for the course KUMA runner; rule-based routing of messages to the features, conversation memory, quoted material kept apart. The course's `EvalMain.java` and `EvalTrace.java` were the reference |
+| Stage 3 trace evidence | `trace/*`, `eval/OtelTraceSession.java`, `eval/OtlpTraceSessionFactory.java` | Yes | One agent span per input with model and tool spans, sent to the runner's OTLP receiver |
+| Stage 3 fixes from testing (S1–S6, K1–K13) | `agent/*`, `ai/PromptFormat.java`, `ai/AIAdapter.java`, `domain/DietRules.java`, `presentation/MealPlannerChat.java` | Yes | Each from a failing local or official KUMA case, with a JUnit test built from the failing input; reviewed and merged by the author |
+| Stage 3 test tooling | `agent-tests/**`, `kuma-eval/*.py`, `kuma-eval/*.sh`, `kuma-eval/requirement.md` | Yes | Local KUMA cases and judge, replay and summary scripts; `requirement.md` drafted by AI from the Stage 1 report and confirmed by the author |
+| Stage 3 evidence | `kuma-eval/results/**`, `kuma-eval/retest/gemma4-*`, `kuma-eval/retest/after-gemma4/**`, `kuma-eval/eval-log.txt`, `kuma-eval/preflight-output.txt` | **No** | Produced by the author's own runs (Docker, Ollama with `gemma4:e4b`, the author's KUMA key) and committed by the author |
+| Stage 3 report | `docs/STAGE3_REPORT.md`, `docs/STAGE3_TEST_DESIGN.md`, `docs/STAGE3_DETERMINISTIC_TESTS.md` | Drafted by AI | Drafted from the evidence and the session history; the case reviews were checked against the saved outputs; confirmed by the author |
 
 **Sample data caveat:** the recipes, quantities and nutrition values in `SampleData.java` were made
 up by the AI for demonstration. They were **not** checked against a nutrition database and should
@@ -62,7 +68,7 @@ These checks were run during generation and can be repeated by anyone:
 | Check | How to repeat | Result at time of writing |
 |---|---|---|
 | Compiles | `mvn compile` | Success |
-| Unit tests | `mvn test` | 158 tests, 0 failures, 0 errors |
+| Unit tests | `mvn test` | 181 tests, 0 failures, 0 errors (Stage 3; 158 at the end of Stage 2) |
 | Runnable jar | `mvn package` then `java -jar target/smartplate-1.0.0.jar --cli` | Starts; commands work |
 | Scripted CLI session covering F01–F10 | See `MealPlannerCLITest` and the session in `docs/IMPLEMENTATION.md` §1 | Expected output |
 | GUI | Launched on a virtual display and driven through every state (empty, error, plan, edit, shopping list, nutrition, recipes, pantry error, preferences error) | Works; screenshots in `docs/screenshots/`. One bug was found by the new GUI tests and fixed (the pantry "Added …" message was cleared by the row selection). |

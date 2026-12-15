@@ -201,8 +201,31 @@ once per KUMA Case. The agent answers natural-language inputs, keeps the convers
 Case and exports trace evidence over OTLP. Build, preflight and evaluation steps, the model settings
 for Docker and the evidence layout are in [kuma-eval/README.md](kuma-eval/README.md):
 
+Local build, preflight and official evaluation (bash or zsh; Docker Desktop and Ollama with
+`gemma4:e4b` running on the host):
+
 ```bash
-kuma-eval/prepare.sh /path/to/KUMA-Java/course-demo     # build; copy my-agent.jar + requirement.md
+kuma-eval/prepare.sh /path/to/KUMA-Java/course-demo     # build the jar; copy my-agent.jar + requirement.md
+cd /path/to/KUMA-Java/course-demo
+docker build -t smartplate-kuma . && mkdir -p preflight-results results
+MODEL=(-e SMARTPLATE_AI_PROVIDER=ollama -e OLLAMA_URL=http://host.docker.internal:11434 \
+       -e OLLAMA_MODEL=gemma4:e4b -e SMARTPLATE_AI_TIMEOUT=50)
+
+# preflight: SmartPlate inputs with a follow-up, the real model, no hosted calls
+INPUTS='["I am vegetarian and allergic to peanuts. Plan 5 dinners under 30 minutes.",
+         "Swap Tuesday for something with spinach", "Undo that"]'
+docker run --rm "${MODEL[@]}" -e PREFLIGHT_INPUTS="$INPUTS" \
+  -v "$PWD/preflight-results:/results" smartplate-kuma python preflight.py
+
+# official evaluation: one KUMA Case per run (repeat for ten); the key stays in the terminal
+export KUMA_API_KEY=...                                  # never in a committed file
+docker run --rm -e KUMA_API_KEY -e KUMA_MAX_STEPS=3 "${MODEL[@]}" \
+  -v "$PWD/results:/results" smartplate-kuma
+```
+
+Checking and replaying the evidence (from the project folder; `python3` on macOS):
+
+```bash
 SMARTPLATE_AI_PROVIDER=mock python kuma-eval/local_trace_check.py /path/to/KUMA-Java/course-demo
 python kuma-eval/summarize_results.py kuma-eval/results                  # the ten official runs
 python kuma-eval/replay_case.py kuma-eval/results/run_<id>-case.json --provider mock   # retest one Case

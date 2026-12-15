@@ -349,7 +349,7 @@ class MealPlanningAgentTest {
 
     @Test
     void anEditThatIgnoresTheRequestedIngredientIsRevisedAndThenFallsBack() {
-        // KUMA run 10 (K11): "swap Tuesday for something with spinach" got a dish without spinach
+        // KUMA run 09 (K11): "swap Tuesday for something with spinach" got Spaghetti Aglio e Olio, without spinach
         MealPlan plan = fiveDayPlan(); // r02 and r17 (both with spinach) are already in the plan
         MockAIModel ai = MockAIModel.scripted("DAY: Tuesday\nRECIPE: r03");
         MealPlanningAgent agent = agent(ai);
