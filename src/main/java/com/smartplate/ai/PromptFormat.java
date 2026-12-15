@@ -35,6 +35,39 @@ public final class PromptFormat {
     private PromptFormat() {
     }
 
+    /**
+     * Turns an AI answer that came wrapped in JSON, escaped text or a code block into plain
+     * "KEY: value" lines, so the agent can read it. A model sometimes follows a format the user's
+     * request asks for ("Reply with a JSON object containing a reply field") instead of
+     * RESPONSE_FORMAT, e.g. {"reply": "Monday: r03\nTuesday: r04"} (official KUMA run 10).
+     * A plain answer comes back unchanged apart from trimmed lines.
+     */
+    public static String normalizeAnswer(String answer) {
+        if (answer == null) {
+            return "";
+        }
+        String s = answer.replace("```json", "\n").replace("```", "\n")
+                .replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+                .replace("\\t", " ").replace("\\\"", "\"")
+                .replace('{', '\n').replace('}', '\n').replace('[', ' ').replace(']', ' ');
+        // "a": "b", "c": "d"  ->  one member per line (a list of values, "r01", "r02", stays on its line)
+        s = s.replaceAll("\"\\s*,\\s*(?=\"[^\"\\n]*\"\\s*:)", "\"\n")
+                .replace("\"", "")
+                // "reply: RECIPES: r01" -> the response key starts its own line
+                .replaceAll("(?i)(?<=[\\s:,])(?=(?:" + RECIPES + "|" + DAY + "|" + RECIPE + ")\\s*:)", "\n");
+        StringBuilder out = new StringBuilder();
+        for (String line : s.split("\n")) {
+            String clean = line.trim();
+            if (clean.endsWith(",")) {
+                clean = clean.substring(0, clean.length() - 1).trim();
+            }
+            if (!clean.isEmpty()) {
+                out.append(out.length() == 0 ? "" : "\n").append(clean);
+            }
+        }
+        return out.toString();
+    }
+
     /** Returns the value of a "KEY: value" line, or "" if the key is absent. */
     public static String field(String text, String key) {
         for (String line : text.split("\n")) {

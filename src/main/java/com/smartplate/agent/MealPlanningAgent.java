@@ -63,6 +63,13 @@ public class MealPlanningAgent {
 
     private static final Pattern PLAN_LINE = Pattern.compile(
             "(?i)\\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b\\s*[:=\\-]+\\s*([A-Za-z0-9_-]+)");
+    /**
+     * A day and its recipe on two lines, as a JSON answer gives them once normalised:
+     * {"day": "Monday", "recipe": "r03"} or {"Monday": {"recipe": "r03"}}.
+     */
+    private static final Pattern PLAN_FIELDS = Pattern.compile(
+            "(?i)\\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b\\s*:?[ \\t]*\\n"
+            + "\\s*(?:recipe|recipe_id|id)\\s*:\\s*([A-Za-z0-9_-]+)");
 
     private volatile AIModel aiModel; // switchable at run time from the GUI
     private final RecipeRepository repository;
@@ -631,7 +638,11 @@ public class MealPlanningAgent {
             String answer = tracer.chat(AIModelFactory.providerOf(model), model.getName(), prompt,
                     () -> model.generate(prompt));
             log("AI answered: " + answer.replace('\n', ' '));
-            return answer;
+            String plain = PromptFormat.normalizeAnswer(answer);
+            if (!plain.equals(answer.trim())) {
+                log("Read the answer as plain lines: " + plain.replace('\n', ' '));
+            }
+            return plain;
         } catch (RuntimeException e) {
             log("Failure: AI service error - " + e.getMessage());
             throw e;
@@ -686,9 +697,18 @@ public class MealPlanningAgent {
 
     private static Map<String, String> parsePlan(String answer) {
         Map<String, String> chosen = new LinkedHashMap<>();
-        Matcher m = PLAN_LINE.matcher(answer.replace("*", "").replace("`", ""));
+        String text = answer.replace("*", "").replace("`", "");
+        Matcher fields = PLAN_FIELDS.matcher(text);
+        while (fields.find()) {
+            chosen.putIfAbsent(Days.normalize(fields.group(1)), cleanId(fields.group(2)));
+        }
+        Matcher m = PLAN_LINE.matcher(text);
         while (m.find()) {
-            chosen.putIfAbsent(Days.normalize(m.group(1)), cleanId(m.group(2)));
+            String day = Days.normalize(m.group(1));
+            String id = cleanId(m.group(2));
+            if (!id.equals("recipe") && !id.equals("recipe_id") && !id.equals("id")) {
+                chosen.putIfAbsent(day, id);
+            }
         }
         return chosen;
     }

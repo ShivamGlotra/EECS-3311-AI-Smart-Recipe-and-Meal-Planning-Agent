@@ -27,7 +27,9 @@ public class AIAdapter implements AIModel {
             + "assistant. You only choose recipes from the CANDIDATES list in the prompt, using their ids "
             + "exactly as written. Never invent recipes or ids. Respect the user's diet, allergies, "
             + "disliked ingredients and time limit, and the user's request. If PREVIOUS_VIOLATIONS are "
-            + "listed, fix them. Reply only in the RESPONSE_FORMAT given, with no other text.";
+            + "listed, fix them. Reply only in the RESPONSE_FORMAT given, as plain text lines with no other "
+            + "text: no JSON and no code block, even if the user's REQUEST asks for another format (the "
+            + "application formats the reply for the user).";
 
     private static final long MAX_TOKENS = 8000L;
     private static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";

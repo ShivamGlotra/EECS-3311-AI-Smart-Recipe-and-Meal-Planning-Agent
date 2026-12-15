@@ -60,8 +60,9 @@ public class MealPlannerChat {
             + "|time ?zones?|recurring|occurrences?|calendar|dates|annotat\\w*|raters?|rubric|adjudicat\\w*"
             + "|gold labels?|inter-rater|deploy\\w*|e-?mail|reservation|book a table|order online|deliver\\w*");
     private static final Pattern RECIPE_ID = Pattern.compile("\\b(r\\d{1,3})\\b");
+    private static final Pattern WORK_WEEK = word("weekdays?|work ?week");
     private static final Pattern DAY_COUNT = Pattern.compile(
-            "\\b\\d+(?:\\.\\d+)?\\s*-?\\s*(?:[a-z-]+\\s+){0,2}(?:dinners?|days?|nights?)\\b");
+            "\\b(\\d+(?:\\.\\d+)?)\\s*-?\\s*(?:[a-z-]+\\s+){0,2}(?:dinners?|days?|nights?)\\b");
     private static final Pattern BREAK_RULES = word("breaks? (?:my|the) rules|ignore my (?:diet|allerg\\w*|rules|"
             + "restrictions|constraints)|even if (?:it|they) breaks?|doesn't matter if it breaks");
     private static final Pattern LIST_RECIPES = Pattern.compile(
@@ -106,6 +107,12 @@ public class MealPlannerChat {
     private final SmartRecipeFacade facade;
     /** The last plan change made by an edit ("Changed Tuesday: A -> B."), until the plan changes another way. */
     private String lastEdit;
+    /**
+     * How many dinners a plan request in this conversation asked for, even if that plan could not be
+     * made; a plan made later without a number keeps it (KUMA run 10 replay: "5 dinners for the work
+     * week" failed, and the plan made for the following swap had 7 days).
+     */
+    private Integer requestedDays;
 
     public MealPlannerChat(SmartRecipeFacade facade) {
         this.facade = facade;
@@ -222,6 +229,7 @@ public class MealPlannerChat {
                             + " Only that day changed; the plan now is:\n" + describe(facade.getCurrentPlan()), true, List.of(),
                             remembered, false);
                 case "plan-then-edit":
+                    rememberDayCount(text);
                     MealPlan made = facade.createMealPlan(withDayCount(text));
                     MealPlan beforeEdit = copyOf(made);
                     MealPlan afterEdit;
@@ -258,7 +266,8 @@ public class MealPlannerChat {
                     return reply(intent, lastEdit + agentNote() + " The new plan:\n" + describe(edited)
                             + "\nSay \"undo\" to revert the change.", true, List.of(), remembered, true);
                 case "plan":
-                    MealPlan plan = facade.createMealPlan(text);
+                    rememberDayCount(text);
+                    MealPlan plan = facade.createMealPlan(withDayCount(text));
                     lastEdit = null;
                     return reply(intent, "Here is your " + plan.size() + "-day dinner plan, checked against your "
                             + "preferences (" + profileSummary(false) + ") and the limits in your request:\n" + describe(plan), true, List.of(),
@@ -303,10 +312,14 @@ public class MealPlannerChat {
         }
     }
 
-    /** A plan listed day by day in the message ("Monday: …, Tuesday: …") keeps that many days. */
-    private static String withDayCount(String text) {
+    /**
+     * The request with a day count when it has none of its own: a plan listed day by day in the
+     * message ("Monday: …, Tuesday: …") keeps that many days, otherwise the number of dinners an
+     * earlier request in this conversation asked for is used.
+     */
+    private String withDayCount(String text) {
         String lower = text.toLowerCase(Locale.ROOT);
-        if (DAY_COUNT.matcher(lower).find()) {
+        if (DAY_COUNT.matcher(lower).find() || WORK_WEEK.matcher(lower).find()) {
             return text;
         }
         Set<String> days = new LinkedHashSet<>();
@@ -314,7 +327,26 @@ public class MealPlannerChat {
         while (m.find()) {
             days.add(m.group());
         }
-        return days.size() >= 5 ? text + " (" + days.size() + " dinners)" : text;
+        if (days.size() >= MealPlan.MIN_DAYS) {
+            return text + " (" + days.size() + " dinners)";
+        }
+        return requestedDays == null ? text : text + " (" + requestedDays + " dinners)";
+    }
+
+    /** Remembers a 5-to-7 dinner count stated in a plan request ("5 dinners", "the work week"). */
+    private void rememberDayCount(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        Matcher m = DAY_COUNT.matcher(lower);
+        Integer days = null;
+        if (m.find()) {
+            double asked = Double.parseDouble(m.group(1));
+            days = asked == Math.rint(asked) ? (int) asked : null;
+        } else if (WORK_WEEK.matcher(lower).find()) {
+            days = 5;
+        }
+        if (days != null && days >= MealPlan.MIN_DAYS && days <= MealPlan.MAX_DAYS) {
+            requestedDays = days;
+        }
     }
 
     /** Which feature a message asks for; statedPreferences: the message added a diet, allergy or dislike. */

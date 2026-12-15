@@ -53,7 +53,7 @@ public class ConstraintValidator {
         }
         if (plan.size() < MealPlan.MIN_DAYS || plan.size() > MealPlan.MAX_DAYS) {
             result.addViolation("The plan has " + plan.size() + " days; it must have "
-                    + MealPlan.MIN_DAYS + " to " + MealPlan.MAX_DAYS);
+                    + MealPlan.MIN_DAYS + " to " + MealPlan.MAX_DAYS + " days");
         }
         Set<String> days = new HashSet<>();
         for (PlannedMeal meal : plan.getMeals()) {

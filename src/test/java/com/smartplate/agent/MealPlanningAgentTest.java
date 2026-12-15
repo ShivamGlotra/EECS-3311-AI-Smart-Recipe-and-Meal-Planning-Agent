@@ -201,6 +201,36 @@ class MealPlanningAgentTest {
     }
 
     @Test
+    void answersWrappedInJsonAreReadWithoutARevision() {
+        // KUMA run 10 replay with gemma4: a model may follow a format the user's request asks for
+        MockAIModel planAi = MockAIModel.scripted("{\"plan\": [{\"day\": \"Monday\", \"recipe\": \"r09\"}, "
+                + "{\"day\": \"Tuesday\", \"recipe\": \"r03\"}, {\"day\": \"Wednesday\", \"recipe\": \"r02\"}, "
+                + "{\"day\": \"Thursday\", \"recipe\": \"r11\"}, {\"day\": \"Friday\", \"recipe\": \"r17\"}]}");
+        MealPlan plan = agent(planAi).createPlan("weekday dinners", vegetarian, new Pantry());
+        assertEquals(5, plan.size());
+        assertEquals("r03", plan.getMeal("Tuesday").getRecipe().getId());
+        assertEquals(1, planAi.getPrompts().size());
+
+        MockAIModel nested = MockAIModel.scripted("{\"Monday\": {\"recipe\": \"r09\"}, \"Tuesday\": {\"recipe\": "
+                + "\"r03\"}, \"Wednesday\": {\"recipe\": \"r02\"}, \"Thursday\": {\"recipe\": \"r11\"}, "
+                + "\"Friday\": {\"recipe\": \"r17\"}}");
+        assertEquals("r17", agent(nested).createPlan("weekday dinners", vegetarian, new Pantry())
+                .getMeal("Friday").getRecipe().getId());
+        assertEquals(1, nested.getPrompts().size());
+
+        MockAIModel recommendAi = MockAIModel.scripted("```json\n{\"RECIPES\": [\"r11\", \"r17\"]}\n```");
+        List<Recipe> recs = agent(recommendAi).recommend("2 dinners", vegetarian, new Pantry());
+        assertEquals(List.of("r11", "r17"), recs.stream().map(Recipe::getId).toList());
+        assertEquals(1, recommendAi.getPrompts().size());
+
+        MealPlan five = fiveDayPlan();
+        MockAIModel editAi = MockAIModel.scripted("{\"reply\": \"DAY: Wednesday\\nRECIPE: r03\"}");
+        agent(editAi).editPlan("replace the curry with pasta", five, vegetarian, new Pantry()).execute();
+        assertEquals("r03", five.getMeal("Wednesday").getRecipe().getId());
+        assertEquals(1, editAi.getPrompts().size());
+    }
+
+    @Test
     void createPlanFailsAfterOneRevision() {
         MockAIModel ai = MockAIModel.scripted("nonsense", "still nonsense");
         assertThrows(SmartPlateException.class,

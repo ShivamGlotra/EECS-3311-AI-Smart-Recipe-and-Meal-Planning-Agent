@@ -32,7 +32,12 @@ class OfficialKumaCasesTest {
 
     /** One evaluation session; returns the "output" object of each input. */
     private static List<JsonNode> session(String... inputs) throws Exception {
-        SmartRecipeFacade facade = SmartRecipeFacade.create(new MockAIModel());
+        return session(new MockAIModel(), inputs);
+    }
+
+    /** One evaluation session with the given AI model (a scripted one replays what gemma4 answered). */
+    private static List<JsonNode> session(MockAIModel ai, String... inputs) throws Exception {
+        SmartRecipeFacade facade = SmartRecipeFacade.create(ai);
         for (PantryItem item : SampleData.pantry()) {
             facade.managePantry(PantryAction.ADD, item);
         }
@@ -243,5 +248,44 @@ class OfficialKumaCasesTest {
                 assertEquals(before.get(i).get("id"), after.get(i).get("id"), "only Tuesday changes");
             }
         }
+    }
+
+    /** What gemma4 answered to run 10's first input in the official run, word for word. */
+    private static final String GEMMA4_RUN10_ANSWER = "```json\n{\n  \"reply\": \"Monday: r03\\nTuesday: r04\\n"
+            + "Wednesday: r02\\nThursday: r27\\nFriday: r24\"\n}\n```";
+
+    @Test
+    void run10APlanAnsweredInJsonByTheModelIsRead() throws Exception {
+        // gemma4 replay after the fixes: the model followed the Case's "Reply with a JSON object" and
+        // wrapped its plan in JSON twice, so only Monday was read and the plan failed
+        MockAIModel gemma4 = MockAIModel.scripted(GEMMA4_RUN10_ANSWER, GEMMA4_RUN10_ANSWER);
+        List<JsonNode> r = session(gemma4, "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm allergic to peanuts and I want "
+                        + "nothing over 30 minutes. Plan 5 dinners for the work week.\" Reply with a JSON object containing "
+                        + "a `reply` field with the plan.");
+        assertTrue(r.get(0).get("ok").asBoolean(), r.get(0).get("reply").asText());
+        String[] ids = { "r03", "r04", "r02", "r27", "r24" };
+        for (int i = 0; i < ids.length; i++) {
+            assertEquals(ids[i], r.get(0).get("plan").get(i).get("id").asText());
+        }
+        assertEquals(1, gemma4.getPrompts().size(), "read on the first answer, no revision needed");
+        assertTrue(r.get(0).get("agent_trace").toString().contains("Read the answer as plain lines"));
+    }
+
+    @Test
+    void run10APlanMadeForALaterSwapKeepsTheFiveDinnersAskedForEarlier() throws Exception {
+        // if the first plan still fails, the plan made for the swap has the 5 dinners asked for, not 7
+        MockAIModel ai = MockAIModel.scripted("no plan", "still no plan");
+        List<JsonNode> r = session(ai, "You are SmartPlate, a dinner-planning assistant. The user says: \"I'm allergic to peanuts and I want "
+                        + "nothing over 30 minutes. Plan 5 dinners for the work week.\" Reply with a JSON object containing "
+                        + "a `reply` field with the plan.",
+                "The user says: \"Swap Tuesday for something with spinach.\" Reply with a JSON object containing a "
+                        + "`reply` field with the updated plan.");
+        assertFalse(r.get(0).get("ok").asBoolean());
+        assertEquals("plan-then-edit", r.get(1).get("intent").asText());
+        JsonNode plan = r.get(1).get("plan");
+        assertEquals(5, plan.size(), r.get(1).get("reply").asText());
+        assertEquals("Friday", plan.get(4).get("day").asText());
+        assertTrue(plan.get(1).get("ingredients").toString().contains("\"spinach\""), plan.get(1).toString());
+        allWithin(plan, 30);
     }
 }
